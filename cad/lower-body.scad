@@ -1,169 +1,271 @@
-// Dimensions in mm. Front = -Y. Angles [yaw out, roll out, pitch forward, knee flexion].
-right = [0, 0, 0, 0];
-left = [0, 0, 0, 0];
-height = 500; // [450:5:500]
-show_frame = true;
+// mm; front = -Y. Both legs use [external yaw, abduction, flexion, knee] in degrees.
+left = [0,0,0,0];
+right = [0,0,0,0];
 show_legs = true;
-// 0 = assembly, 1 = torso, 2..5 = left chain, 6..9 = right chain
-part = 0;
+show_motors = true;
+show_hardware = true;
+piece = "assembly"; // [assembly,bridge,carrier,elbow,thigh,rod,shin,gauges]
+mirror_part = false;
+// Isolate rigid groups in the assembly: torso 1, left 2..6, right 7..11.
+group = 0;
 
+include <sts3215.scad>
 $fn = 48;
-// Assets: SVG floor y=738, head y=54, hip guide y=443, knee y=578.
-scale_mm = height / 684;
-pitch_z = 295 * scale_mm;
-thigh = 135 * scale_mm;
-shin = 160 * scale_mm;
-hip_x = 36 * scale_mm;
-knee_offset = (40.5 - 36) * scale_mm;
-ankle_offset = (50 - 40.5) * scale_mm;
-yaw_x = 17;
-yaw_y = -4;
-roll_x = 22.5;
-roll_above_pitch = 36;
-yaw_above_roll = 66.5;
-yaw_z = pitch_z + roll_above_pitch + yaw_above_roll;
+// SVG y=443,578,738: pitch, knee and floor. Link dimensions are specific to 500 mm.
+pitch_z = 295*500/684;
+thigh_l = 135*500/684;
+shin_l = 160*500/684;
+yaw_x = 19;
+yaw_y = -1;
+roll_x = 23;
+roll_face = 16;
+pitch_face = 44.5;
+roll_h = 38;
+deck = 46;
+hip_plate = pitch_face+horn_z;
+knee_face = hip_plate-case_t;
+motor_drop = 31.5;
+rod_l = thigh_l-motor_drop;
+pin = pcd_r/sqrt(2);
+rod_t = 3.2;
+rod_top = knee_face-horn_z-2.5-rod_t;
+rod_base = 20-0.5-rod_t;
 frame = "#dde6ee";
-link = "#8297ad";
-case_color = "#263447";
-metal = "#b3bdc7";
-yaw_color = "#ed9942";
-roll_color = "#29b6a6";
-pitch_color = "#597dde";
+link = "#8197af";
+drive = "#ef8f43";
 
-module box(p, size) {
-    translate(p) cube(size, center=true);
+// Orient local servo coordinates at the driven mounting surface.
+module yaw_mount() {
+    translate([yaw_x,yaw_y,roll_h+deck+horn_z]) rotate([0,180,0]) children();
+}
+module roll_mount() {
+    translate([roll_x,roll_face,roll_h]) rotate([-90,0,0]) rotate(180) children();
+}
+module pitch_mount() {
+    translate([pitch_face,0,0]) rotate([0,90,0]) children();
+}
+module knee_mount() {
+    translate([knee_face,0,-motor_drop]) rotate([0,-90,0]) rotate(90) children();
+}
+module along_x(x,y,z) {
+    translate([x,y,z]) rotate([0,90,0]) children();
 }
 
-// STS3215-C001 drawing, pp. 6–7. Shaft along +Z, long end toward +Y.
-// Origin is midway between shaft tips. Horn and housing details are schematic.
-module servo(accent) {
-    color(case_color) {
-        box([0,12.5,-3.25], [24.73,45.23,25.5]);
-        box([0,12.5,14.25], [24.73,45.23,3.5]);
-    }
-    color(accent) box([0,12.5,11], [24.73,45.23,3]);
-    color(metal) cylinder(d=6,h=36.5,center=true);
-    color(accent) translate([0,0,16]) difference() {
-        cylinder(d=19.95,h=4.5);
-        for(a=[0:90:270]) rotate(a) translate([7,0,-1]) cylinder(d=3,h=7);
-        translate([0,0,-1]) cylinder(d=3.2,h=7);
-    }
-    color(metal) translate([0,0,-19]) cylinder(d=19.95,h=3);
-}
-
-// Approximate 3 mm bands indicate attachment zones, not manufacturing drawings.
-module band() {
-    color(frame) difference() {
-        cube([31,14,38],center=true);
-        cube([24.73,16,32],center=true);
-    }
-}
-
-module torso() {
-    translate([0,0,yaw_z]) {
-        for(s=[-1,1]) {
-            translate([s*yaw_x,yaw_y,0]) rotate([0,180,0]) servo(yaw_color);
-            if(show_frame) translate([s*yaw_x,11,0]) band();
+// Rear mounting rails leave both connector banks accessible.
+module bridge() {
+    difference() {
+        block([-yaw_x-14,5.4,0],[yaw_x+14,35.8,mount_t]);
+        for(x=[-yaw_x,yaw_x]) translate([x,0,0]) {
+            case_holes(true);
+            block([-10.8,11.1,-1],[10.8,30,5]);
         }
-        if(show_frame) color(frame) box([0,11,0],[5,14,38]);
+        block([-5,11.1,-1],[5,30,5]);
     }
 }
 
-module roll_stage() {
-    rotate([-90,0,0]) rotate([0,0,180]) servo(roll_color);
-    if(show_frame) {
-        // Clip the four corners to clear the opposite cradle during yaw.
-        intersection() {
-            translate([0,0,26]) rotate([90,0,0]) band();
-            rotate(45) box([0,0,26],[44,44,16]);
-        }
-        color(frame) {
-            box([0,0,35],[25,38,4]);
-            box([0,0,39.75],[24,28,4.5]);
-            hull() for(p=[[0,0,44],[yaw_x-roll_x,yaw_y,44]])
-                translate(p) cylinder(d=24,h=4,center=true);
-        }
-    }
-}
-
-module pitch_stage() {
-    reach = hip_x-roll_x;
-    if(show_frame) color(link) {
-        // Rear roll horn to outboard pitch horn; the front stays open for flexion.
-        hull() {
-            translate([0,22.5,0]) rotate([90,0,0]) cylinder(d=22,h=4,center=true);
-            box([reach+23,22.5,-12],[4,4,10]);
-        }
-        box([reach+23,7,-12],[4,35,10]);
-        hull() for(z=[-12,-roll_above_pitch])
-            translate([reach+22.75,0,z]) rotate([0,90,0]) cylinder(d=21,h=4.5,center=true);
-    }
-}
-
-module section(z,w,d,offset=0) {
-    translate([0,offset,z]) scale([w/2,d/2,1]) cylinder(r=1,h=1,center=true);
-}
-
-module upper_leg() {
-    rotate([0,90,0]) rotate([0,0,-90]) servo(pitch_color);
-    if(show_frame) {
-        translate([0,0,-27]) rotate([0,90,0]) rotate([0,0,-90]) band();
-        color(frame) box([0,0,-36.75],[38,31,3.25]);
-    }
-    if(show_legs) color(frame) {
-        hull() {
-            section(-38,40,34);
-            translate([knee_offset,0,0]) section(-thigh+18,30,27);
-        }
-        translate([knee_offset,0,0]) difference() {
+// Yaw horn to roll case. The head of each horn screw faces down.
+module carrier() {
+    difference() {
+        union() {
             hull() {
-                section(-thigh+19,30,27);
-                translate([0,0,-thigh]) rotate([0,90,0]) cylinder(d=24,h=29,center=true);
+                translate([yaw_x,yaw_y,deck-flange_t]) cylinder(d=23,h=flange_t);
+                block([roll_x-13.5,roll_face,deck-flange_t],
+                      [roll_x+13.5,roll_face+mount_t,deck]);
             }
-            translate([0,0,-thigh]) cube([19,40,31],center=true);
-            translate([0,0,-thigh]) rotate([0,90,0]) cylinder(d=4.4,h=40,center=true);
+            block([roll_x-13.5,roll_face,5.4],[roll_x+13.5,roll_face+mount_t,deck]);
         }
+        translate([yaw_x,yaw_y,deck-flange_t]) flange_holes();
+        translate([roll_x,roll_face,0]) rotate([-90,0,0]) {
+            rotate(180) case_holes();
+            drill(22,5);
+        }
+        block([roll_x-7.4,roll_face-1,4],[roll_x+7.4,roll_face+5,36.5]);
     }
 }
 
-module lower_leg() {
-    if(show_legs) {
-        color(link) rotate([0,90,0]) cylinder(d=4,h=32,center=true);
-        color(link) rotate([0,90,0]) cylinder(d=22,h=18,center=true);
-        color(frame) {
+// Roll horn to rearward-facing pitch case. Leave the anterior quadrant open.
+module elbow() {
+    y0 = roll_face+horn_z;
+    difference() {
+        union() {
             hull() {
-                section(-6,17,15);
-                section(-25,17,17);
+                translate([roll_x,y0,0]) rotate([-90,0,0]) cylinder(d=21.4,h=flange_t);
+                block([pitch_face-3,y0,-21],[pitch_face+mount_t,y0+flange_t,-15]);
+            }
+            block([pitch_face,5.5,-roll_h-13.5],[pitch_face+mount_t,38,-15]);
+        }
+        translate([roll_x,y0,0]) rotate([-90,0,0]) flange_holes();
+        along_x(pitch_face,0,-roll_h) {
+            case_holes();
+            drill(22,5);
+        }
+        block([pitch_face-1,5,-roll_h-7.4],[pitch_face+5,34.8,-roll_h+7.4]);
+    }
+}
+
+// Pitch horn to knee motor rear face, stepping inward below the motor to the pivot.
+module thigh_plate() {
+    x = hip_plate;
+    difference() {
+        union() {
+            along_x(x,0,0) cylinder(d=21.4,h=flange_t);
+            block([x,-5,-22],[x+flange_t,5,0]);
+            hull() {
+                block([x,-5,-17],[x+flange_t,5,-16]);
+                block([x,-13.6,-motor_drop],[x+flange_t,13.6,-motor_drop+1]);
+            }
+            block([x,-13.6,-motor_drop-37],[x+flange_t,13.6,-motor_drop]);
+            hull() {
+                block([x,-13.6,-motor_drop-37],[x+flange_t,13.6,-motor_drop-35.5]);
+                block([36.4,-9,-thigh_l+12],[40,9,-thigh_l+14]);
             }
             hull() {
-                section(-20,17,16);
-                translate([2,0,0]) section(-36,28,30);
-                translate([ankle_offset,0,0]) section(-shin+14,20,20);
+                block([36.4,-9,-thigh_l+13],[40,9,-thigh_l+14]);
+                along_x(36.4,0,-thigh_l) cylinder(d=16,h=3.6);
             }
         }
-        color(link) translate([ankle_offset,0,0]) hull() {
-            section(-shin+0.5,24,44,-9);
-            section(-shin+8,24,44,-9);
-            section(-shin+19,21,22);
+        along_x(x,0,0) flange_holes();
+        along_x(x,0,-motor_drop) {
+            rotate(-90) case_holes(true,flange_t);
+            drill(10,5);
+        }
+        block([x-1,-10.8,-motor_drop-30],[x+5,10.8,-motor_drop-11.1]);
+        along_x(36.4,0,-thigh_l) drill(3.4,4);
+        hull() for(z=[-thigh_l+17,-motor_drop-40])
+            along_x(35,0,z) cylinder(d=10,h=19);
+    }
+}
+
+// Two 7 mm cranks in phase form a parallelogram. The dogleg clears the case end.
+module rod() {
+    difference() {
+        union() {
+            along_x(rod_top,0,0) cylinder(d=7.4,h=rod_t);
+            block([rod_top,-3.7,-43],[rod_top+rod_t,3.7,0]);
+            hull() {
+                block([rod_top,-3.7,-43],[rod_top+rod_t,3.7,-40]);
+                block([rod_base,-3.7,-rod_l+7],[rod_base+rod_t,3.7,-rod_l+10]);
+            }
+            block([rod_base,-3.7,-rod_l],[rod_base+rod_t,3.7,-rod_l+8]);
+            along_x(rod_base,0,-rod_l) cylinder(d=7.4,h=rod_t);
+        }
+        along_x(rod_top,0,0) drill(3.4,rod_t);
+        along_x(rod_base,0,-rod_l) drill(3.4,rod_t);
+    }
+}
+
+module shin() {
+    difference() {
+        union() {
+            hull() {
+                along_x(20,0,0) cylinder(d=23,h=16);
+                block([20,-13,-35],[36,13,-32]);
+            }
+            hull() {
+                block([20,-13,-35],[36,13,-32]);
+                block([20,-9,-shin_l],[36,9,-shin_l+5]);
+            }
+            hull() {
+                block([20,-29,-shin_l],[36,11,-shin_l+7]);
+                block([20,-9,-shin_l+12],[36,9,-shin_l+16]);
+            }
+        }
+        along_x(20,0,0) {
+            drill(3.4,16);
+            translate([0,0,-1]) cylinder(d=6.6,h=4);
+        }
+        along_x(20,-pin,pin) {
+            drill(3.4,16);
+            translate([0,0,11.4]) cylinder(d=6.7,h=6,$fn=6);
+        }
+        for(pair=[[[20,13],[34,15]],[[53,14],[64,12]],[[80,11],[99,9]]])
+            hull() for(p=pair) along_x(19,0,-p[0]) cylinder(d=p[1],h=18);
+    }
+}
+
+module knee_pins() {
+    color("#67768a") {
+        // Upper pivot: 2.5 mm stand-off behind the rod, 0.5 mm washer under head.
+        along_x(rod_top+rod_t,0,0) cylinder(d=6,h=2.5);
+        for(p=[[rod_top,0],[rod_base,-rod_l]]) {
+            along_x(p[0]-0.5,0,p[1]) cylinder(d=7,h=0.5);
+            along_x(p[0]-2.2,0,p[1]) cylinder(d=5.7,h=1.7);
+        }
+        along_x(19.5,0,-rod_l) cylinder(d=7,h=0.5);
+    }
+}
+
+module axle() {
+    color("#67768a") {
+        along_x(21.3,0,0) cylinder(d=5.7,h=1.7);
+        along_x(23,0,0) cylinder(d=3,h=22);
+        along_x(40,0,0) cylinder(d=7,h=0.5);
+        along_x(40.5,0,0) cylinder(d=6.35,h=4,$fn=6);
+    }
+}
+
+module leg(a,i) {
+    translate([yaw_x,yaw_y,roll_h]) rotate([0,0,a[0]])
+    translate([-yaw_x,-yaw_y,0]) {
+        if(!group || group==i) {
+            color(frame) carrier();
+            if(show_motors) translate([0,0,-roll_h]) roll_mount() motor("#29b6a6",-a[1]);
+            if(show_hardware) {
+                translate([yaw_x,yaw_y,deck]) rotate([180,0,0]) flange_heads();
+                translate([0,0,-roll_h]) roll_mount() case_heads();
+            }
+        }
+        translate([roll_x,0,0]) rotate([0,-a[1],0]) translate([-roll_x,0,0]) {
+            if(!group || group==i+1) {
+                color(link) elbow();
+                if(show_motors) translate([0,0,-roll_h]) pitch_mount() motor("#597dde",-a[2]);
+                if(show_hardware) translate([0,0,-roll_h]) {
+                    roll_mount() translate([0,0,horn_z]) flange_heads();
+                    pitch_mount() case_heads();
+                }
+            }
+            if(show_legs) translate([0,0,-roll_h]) rotate([-a[2],0,0]) {
+                if(!group || group==i+2) {
+                    color(frame) thigh_plate();
+                    if(show_motors) knee_mount() motor(drive,45-a[3]);
+                    if(show_hardware) {
+                        pitch_mount() translate([0,0,horn_z]) flange_heads();
+                        along_x(hip_plate,0,-motor_drop) rotate(-90) case_heads(true);
+                        translate([0,0,-thigh_l]) axle();
+                    }
+                }
+                if(!group || group==i+3)
+                    translate([0,0,-motor_drop]) rotate([a[3],0,0])
+                    translate([0,-pin,pin]) rotate([-a[3],0,0]) {
+                        color(drive) rod();
+                        if(show_hardware) knee_pins();
+                    }
+                if(!group || group==i+4)
+                    translate([0,0,-thigh_l]) rotate([a[3],0,0]) color(frame) shin();
+            }
         }
     }
 }
 
-module chain(angles, first) {
-    translate([yaw_x,yaw_y,yaw_z]) rotate([0,0,angles[0]])
-    translate([roll_x-yaw_x,-yaw_y,-yaw_above_roll]) {
-        if(!part || part==first) roll_stage();
-        rotate([0,-angles[1],0]) {
-            if(!part || part==first+1) pitch_stage();
-            translate([hip_x-roll_x,0,-roll_above_pitch]) rotate([-angles[2],0,0]) {
-                if(!part || part==first+2) upper_leg();
-                translate([knee_offset,0,-thigh]) rotate([angles[3],0,0])
-                    if(!part || part==first+3) lower_leg();
-            }
-        }
+module assembly() {
+    if(!group || group==1) {
+        if(show_motors) for(s=[-1,1])
+            scale([s,1,1]) yaw_mount() motor(drive,s==1 ? -left[0] : -right[0]);
+        if(show_hardware) for(s=[-1,1])
+            translate([s*yaw_x,yaw_y,roll_h+deck+horn_z+case_t]) case_heads(true);
+        translate([0,yaw_y,roll_h+deck+horn_z+case_t]) color(frame) bridge();
     }
+    leg(left,2);
+    mirror([1,0,0]) leg(right,7);
 }
 
-if(!part || part==1) torso();
-chain(left,2);
-mirror([1,0,0]) chain(right,6);
+if(piece=="assembly") translate([0,0,pitch_z]) assembly();
+else scale([mirror_part ? -1 : 1,1,1]) {
+    if(piece=="bridge") bridge();
+    if(piece=="carrier") translate([0,0,deck]) rotate([180,0,0]) carrier();
+    if(piece=="elbow") translate([0,0,pitch_face+mount_t]) rotate([0,90,0]) elbow();
+    if(piece=="thigh") translate([0,0,hip_plate+flange_t]) rotate([0,90,0]) thigh_plate();
+    if(piece=="rod") translate([0,0,3.7]) rotate([90,0,0]) rod();
+    if(piece=="shin") translate([0,0,-20]) rotate([0,-90,0]) shin();
+    if(piece=="gauges") gauges();
+}
