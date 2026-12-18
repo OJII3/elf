@@ -26,7 +26,8 @@ def export(job):
 
 
 jobs = [("gauges", ""), ("bridge", "")]
-jobs += [(name, side) for name in ("carrier", "elbow", "thigh", "rod", "shin")
+jobs += [(name, side) for name in ("carrier", "roll_cover", "elbow", "pitch_cover",
+                                  "thigh", "rod", "shin")
          for side in ("-L", "-R")]
 with ThreadPoolExecutor(max_workers=4) as pool, ZipFile(
     destination / "elf-lower-body.zip", "w", ZIP_DEFLATED

@@ -4,7 +4,7 @@ right = [0,0,0,0];
 show_legs = true;
 show_motors = true;
 show_hardware = true;
-piece = "assembly"; // [assembly,bridge,carrier,elbow,thigh,rod,shin,gauges]
+piece = "assembly"; // [assembly,bridge,carrier,roll_cover,elbow,pitch_cover,thigh,rod,shin,gauges]
 mirror_part = false;
 // Isolate rigid groups in the assembly: torso 1, left 2..6, right 7..11.
 group = 0;
@@ -34,6 +34,8 @@ rod_base = 20-0.5-rod_t;
 frame = "#dde6ee";
 link = "#8197af";
 drive = "#ef8f43";
+roll_bolts = [6.6,33];
+pitch_bolts = [11,30];
 
 // Orient local servo coordinates at the driven mounting surface.
 module yaw_mount() {
@@ -69,18 +71,55 @@ module pitch_back_mount() {
     translate([pitch_back,0,-roll_h]) rotate([0,-90,0]) children();
 }
 
+// Local Z is the bolt axis; slide a standard M3 hex nut in from +Y.
+module nut_slot() {
+    translate([0,0,-10]) drill(3.4,12);
+    block([-2.9,-3.4,-5.6],[2.9,9,-2.9]);
+}
+
+module cover_bolt() {
+    color("#67768a") {
+        translate([0,0,mount_t]) cylinder(d=5.7,h=1.7);
+        translate([0,0,-5.5]) rotate(30) cylinder(d=6.35,h=2.4,$fn=6);
+    }
+}
+
+module roll_fasteners() {
+    for(x=roll_bolts) translate([x,roll_face,40.1]) rotate([-90,0,0]) rotate(180) children();
+}
+
+module pitch_fasteners() {
+    for(y=pitch_bolts) along_x(pitch_face,y,-roll_h-17.3) rotate(-90) children();
+}
+
 module carrier() {
     difference() {
         union() {
             hull() {
                 translate([yaw_x,yaw_y,deck-flange_t]) cylinder(d=23,h=flange_t);
                 roll_back_mount() block([-13.5,deck-flange_t,0],[13.5,deck,mount_t]);
+                for(x=roll_bolts) block([x-4.1,7,deck-flange_t],[x+4.1,roll_face,deck]);
             }
             roll_back_mount() block([-13.5,5.4,0],[13.5,deck,mount_t]);
+            for(x=roll_bolts) block([x-4.1,7,36],[x+4.1,roll_face,deck]);
         }
-        translate([yaw_x,yaw_y,deck-flange_t]) flange_holes();
+        translate([yaw_x,yaw_y,deck-flange_t]) rotate(45) flange_holes();
+        for(x=roll_bolts) block([x-4.4,roll_face,41],[x+4.4,25,43.9]);
+        roll_fasteners() nut_slot();
         roll_back_mount() back_cutouts();
         translate([roll_x,-8,deck-flange_t]) drill(10,flange_t);
+    }
+}
+
+module roll_cover() {
+    difference() {
+        union() {
+            block([roll_x-13.5,roll_face,5.4],[roll_x+13.5,roll_face+mount_t,38]);
+            for(x=roll_bolts)
+                block([x-4.1,roll_face,33],[x+4.1,roll_face+mount_t,43.5]);
+        }
+        translate([roll_x,roll_face,0]) rotate([-90,0,0]) rotate(180) drive_cutouts();
+        roll_fasteners() drill(3.4,mount_t);
     }
 }
 
@@ -94,9 +133,27 @@ module elbow() {
                 block([pitch_back-mount_t,y0,13-roll_h],[pitch_back,y0+flange_t,17-roll_h]);
             }
             pitch_back_mount() block([-13.5,5.4,0],[16.5,35.8,mount_t]);
+            translate([0,0,-roll_h]) {
+                block([pitch_back-mount_t,5.4,-20.5],[pitch_face,35.8,-13.3]);
+                block([pitch_back-mount_t,5.4,-14],[pitch_back,35.8,-12]);
+            }
         }
+        pitch_fasteners() nut_slot();
+        block([pitch_back+3,10,-roll_h-22],[pitch_face-11,31,-roll_h-12]);
         translate([roll_x,y0,0]) rotate([-90,0,0]) flange_holes();
         pitch_back_mount() back_cutouts();
+    }
+}
+
+module pitch_cover() {
+    difference() {
+        along_x(pitch_face,0,-roll_h) {
+            difference() {
+                block([-13.5,5.4,0],[20.5,38,mount_t]);
+                drive_cutouts();
+            }
+        }
+        pitch_fasteners() drill(3.4,mount_t);
     }
 }
 
@@ -205,19 +262,25 @@ module leg(a,i) {
     translate([-yaw_x,-yaw_y,0]) {
         if(!group || group==i) {
             color(frame) carrier();
+            color("#92b6cb") roll_cover();
             if(show_motors) translate([0,0,-roll_h]) roll_mount() motor("#29b6a6",-a[1]);
             if(show_hardware) {
-                translate([yaw_x,yaw_y,deck]) rotate([180,0,0]) flange_heads();
+                translate([yaw_x,yaw_y,deck]) rotate(45) rotate([180,0,0]) flange_heads();
                 roll_back_mount() case_heads();
+                translate([0,0,-roll_h]) roll_mount() case_heads(drive_row);
+                roll_fasteners() cover_bolt();
             }
         }
         translate([roll_x,0,0]) rotate([0,-a[1],0]) translate([-roll_x,0,0]) {
             if(!group || group==i+1) {
                 color(link) elbow();
+                color("#92b6cb") pitch_cover();
                 if(show_motors) translate([0,0,-roll_h]) pitch_mount() motor("#597dde",-a[2]);
                 if(show_hardware) {
                     translate([0,0,-roll_h]) roll_mount() translate([0,0,horn_z]) flange_heads();
                     pitch_back_mount() case_heads();
+                    translate([0,0,-roll_h]) pitch_mount() case_heads(drive_row);
+                    pitch_fasteners() cover_bolt();
                 }
             }
             if(show_legs) translate([0,0,-roll_h]) rotate([-a[2],0,0]) {
@@ -246,7 +309,7 @@ module leg(a,i) {
 module assembly() {
     if(!group || group==1) {
         if(show_motors) for(s=[-1,1])
-            scale([s,1,1]) yaw_mount() motor(drive,s==1 ? -left[0] : -right[0]);
+            scale([s,1,1]) yaw_mount() motor(drive,45-(s==1 ? left[0] : right[0]));
         if(show_hardware) for(s=[-1,1])
             translate([s*yaw_x,yaw_y,roll_h+deck+horn_z+case_t]) rotate(180) case_heads();
         translate([0,yaw_y,roll_h+deck+horn_z+case_t]) rotate(180) color(frame) bridge();
@@ -259,7 +322,9 @@ if(piece=="assembly") translate([0,0,pitch_z]) assembly();
 else scale([mirror_part ? -1 : 1,1,1]) {
     if(piece=="bridge") bridge();
     if(piece=="carrier") translate([0,0,deck]) rotate([180,0,0]) carrier();
+    if(piece=="roll_cover") translate([0,0,-roll_face]) rotate([90,0,0]) roll_cover();
     if(piece=="elbow") translate([0,0,mount_t-pitch_back]) rotate([0,-90,0]) elbow();
+    if(piece=="pitch_cover") translate([0,0,-pitch_face]) rotate([0,-90,0]) pitch_cover();
     if(piece=="thigh") translate([0,0,hip_plate+flange_t]) rotate([0,90,0]) thigh_plate();
     if(piece=="rod") translate([0,0,3.7]) rotate([90,0,0]) rod();
     if(piece=="shin") translate([0,0,-20]) rotate([0,-90,0]) shin();

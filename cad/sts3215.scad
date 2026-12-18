@@ -4,6 +4,7 @@
 case_t = 32;
 lug_x = 10.25;
 near_row = 8.30;
+drive_row = 29;
 back_row = 32.75;
 horn_z = 3.2;
 pcd_r = 7;
@@ -18,13 +19,23 @@ module drill(d, t) {
     translate([0,0,-1]) cylinder(d=d,h=t+2);
 }
 
-module back_cutouts(t=mount_t) {
-    block([-10.8,11.1,-1],[10.8,30,t+1]);
-    for(x=[-lug_x,lug_x], y=[near_row,back_row])
+module case_holes(row, t=mount_t) {
+    for(x=[-lug_x,lug_x], y=[near_row,row])
         translate([x,y,0]) {
             drill(2.4,t);
             if(t>mount_t) translate([0,0,mount_t]) cylinder(d=4.5,h=t);
         }
+}
+
+module back_cutouts(t=mount_t) {
+    block([-10.8,11.1,-1],[10.8,30,t+1]);
+    case_holes(back_row,t);
+}
+
+module drive_cutouts() {
+    case_holes(drive_row);
+    block([-7.4,5,-1],[7.4,34.8,mount_t+1]);
+    drill(22.6,mount_t);
 }
 
 module flange_holes() {
@@ -32,9 +43,9 @@ module flange_holes() {
     for(a=[0:90:270]) rotate(a) translate([pcd_r,0,0]) drill(3.5,flange_t);
 }
 
-module case_heads() {
+module case_heads(row=back_row) {
     color("#738198")
-    for(x=[-lug_x,lug_x], y=[near_row,back_row])
+    for(x=[-lug_x,lug_x], y=[near_row,row])
         translate([x,y,mount_t]) cylinder(d=4,h=1.6);
 }
 
@@ -64,13 +75,17 @@ module motor(accent, angle=0) {
     }
 }
 
-// Check the connector-side screw pattern before printing the full set.
+// The two case patterns have different row spacing.
 module gauges() {
     difference() {
         block([-13.5,5.4,0],[13.5,35.8,mount_t]);
         back_cutouts();
     }
-    translate([29,15,0]) difference() {
+    translate([32,0,0]) difference() {
+        block([-13.5,5.4,0],[13.5,38,mount_t]);
+        drive_cutouts();
+    }
+    translate([61,15,0]) difference() {
         cylinder(d=22,h=flange_t);
         flange_holes();
     }
