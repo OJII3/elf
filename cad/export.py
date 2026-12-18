@@ -34,7 +34,7 @@ with ThreadPoolExecutor(max_workers=4) as pool, ZipFile(
     for path in pool.map(export, jobs):
         archive.write(path, path.name)
         print(path)
-    for name in ("README.md", "assets/character-base-turnaround.svg",
-                 "assets/lower-body-preview.png", "assets/knee-linkage.png",
+    for name in ("README.md", "assets/icon.svg", "assets/character-base-turnaround.svg",
+                 "assets/lower-body-preview.png", "assets/hip-mounts.png", "assets/knee-linkage.png",
                  "cad/lower-body.scad", "cad/sts3215.scad", "cad/export.py"):
         archive.write(source.parent.parent / name, name)
