@@ -32,10 +32,25 @@ module back_cutouts(t=mount_t) {
     case_holes(back_row,t);
 }
 
-module drive_cutouts() {
+// Both the label and rear cover must clear the near screw row during insertion.
+socket_half = 15.2;
+socket_depth = 38.4;
+socket_mouth = 5.4;
+socket_lip = 2.9;
+socket_gap = 0.25;
+
+module socket_void() {
+    w = 24.73/2+socket_gap;
+    block([-w,0,-case_t-socket_gap],[w,35.6,socket_gap]);
+    block([-8.25,0,-1],[8.25,35.6,4]);
+    block([-9.55,0,-case_t-2.25],[9.55,30.3,-case_t]);
     case_holes(drive_row);
-    block([-7.4,5,-1],[7.4,34.8,mount_t+1]);
-    drill(22.6,mount_t);
+    translate([0,0,-case_t]) rotate([0,180,0]) back_cutouts();
+    drill(22.6,4);
+}
+
+module socket_shell(end=socket_depth) {
+    block([-socket_half,socket_mouth,-case_t-mount_t],[socket_half,end,socket_lip]);
 }
 
 module flange_holes() {
@@ -46,7 +61,7 @@ module flange_holes() {
 module case_heads(row=back_row) {
     color("#738198")
     for(x=[-lug_x,lug_x], y=[near_row,row])
-        translate([x,y,mount_t]) cylinder(d=4,h=1.6);
+        translate([x,y,row==drive_row ? socket_lip : mount_t]) cylinder(d=4,h=1.6);
 }
 
 module flange_heads() {
@@ -75,17 +90,13 @@ module motor(accent, angle=0) {
     }
 }
 
-// The two case patterns have different row spacing.
+// Print a short section of the actual socket to check the sliding fit first.
 module gauges() {
-    difference() {
-        block([-13.5,5.4,0],[13.5,35.8,mount_t]);
-        back_cutouts();
+    translate([0,0,-socket_mouth]) rotate([90,0,0]) difference() {
+        socket_shell(16);
+        socket_void();
     }
-    translate([32,0,0]) difference() {
-        block([-13.5,5.4,0],[13.5,38,mount_t]);
-        drive_cutouts();
-    }
-    translate([61,15,0]) difference() {
+    translate([31,15,0]) difference() {
         cylinder(d=22,h=flange_t);
         flange_holes();
     }

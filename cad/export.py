@@ -26,8 +26,7 @@ def export(job):
 
 
 jobs = [("gauges", ""), ("bridge", "")]
-jobs += [(name, side) for name in ("carrier", "roll_cover", "elbow", "pitch_cover",
-                                  "thigh", "rod", "shin")
+jobs += [(name, side) for name in ("carrier", "elbow", "thigh", "rod", "shin")
          for side in ("-L", "-R")]
 with ThreadPoolExecutor(max_workers=4) as pool, ZipFile(
     destination / "elf-lower-body.zip", "w", ZIP_DEFLATED
@@ -36,6 +35,7 @@ with ThreadPoolExecutor(max_workers=4) as pool, ZipFile(
         archive.write(path, path.name)
         print(path)
     for name in ("README.md", "assets/icon.svg", "assets/character-base-turnaround.svg",
-                 "assets/lower-body-preview.png", "assets/hip-mounts.png", "assets/knee-linkage.png",
+                 "assets/lower-body-preview.png", "assets/hip-mounts.png",
+                 "assets/hip-insertion.png", "assets/knee-linkage.png",
                  "cad/lower-body.scad", "cad/sts3215.scad", "cad/export.py"):
         archive.write(source.parent.parent / name, name)
