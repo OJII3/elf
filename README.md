@@ -84,7 +84,23 @@ A案では両脚を同時に30°外旋したときの左右の接続部の隙間
 openscad -D 'pair=false' -D 'view="overlay"' -D 'left=[0,30,0,0]' cad/direct-knee.scad
 ```
 
-股関節Pitchから膝までの高さは128.3 mm、膝から足裏までは152.0 mm。膝は両ホーンの外面間38.4 mmと左右の側板各3 mmで計44.4 mm。三面図の約40.9 mmに対し、ねじ頭と外装を含めず片側約1.8 mm出る。印刷対象は骨盤フレーム、上板、Yaw・Rollホルダー、Roll・Pitch接続部。太もも、膝、すねは締結部や配線を含まない配置検討用の形状。
+### 股下から足裏まで
+
+![左から直立、膝45°、股関節と膝を各90°曲げた座位、脚の縦断面。橙は膝サーボと締結部](assets/leg-shells.png)
+
+[脚の外装](cad/leg-shells.scad)は片脚2部品。太ももの外装が膝ケースを支え、すねの外装が膝の両ホーンから足裏までをつなぐ。側壁の厚さは半径方向に2.4 mm。膝当てはすねと一緒に回り、膝裏は曲げたときに太ももが入るように開けてある。
+
+[ROBOTIS OP3の左脚](https://github.com/ROBOTIS-GIT/ROBOTIS-OP3-Common/blob/master/op3_description/urdf/robotis_op3.structure.lleg.xacro)では股関節Pitchから膝まで110.15 mm、膝から足首Pitchまで110 mmで、その先に足首Rollがある。elfでは三面図の比率を優先し、股関節Pitchから膝まで128.3 mm、膝から足裏まで152.0 mmとした。足首は固定で、すねを傾けても足裏だけを水平にはできない。膝の側板外幅は47.2 mmで、三面図の約40.9 mmから片側約3.2 mm出る。ねじ頭はさらに外側に出る。
+
+1. 膝サーボのホーンを外し、配線を太ももの上へ通す。ケースは長い端から膝側の開口に入れ、出力軸を外側に向ける。側面の穴から径2 mm×5 mmのケース用ねじを片面2本ずつ入れる。
+2. 股関節Pitchと膝の両ホーンにそれぞれ側板を当て、中央穴から駆動軸ねじを入れる。外周はPCD 14 mmの4穴にM3×6を使う。片脚で計16本。側板の内幅は38.8 mm。ホーン面が駆動側19.2 mm、従動側18.05 mmなら、隙間は各0.2 mm、1.35 mmになる。実測に合わせてシムを入れ、従動側はねじの掛かりが浅くなるため、穴深さを測って長さを選び直す。
+
+```sh
+openscad --export-format binstl -o thigh-L.stl -D 'print_part="thigh"' cad/direct-knee.scad
+openscad --export-format binstl -o shin-L.stl -D 'print_part="shin"' cad/direct-knee.scad
+```
+
+右脚は `-D right_side=true` を追加する。OpenSCADのManifoldバックエンドで出力した。図の左脚で股関節Pitchと膝を別々に0〜90°まで1°刻みで動かし、太もも外装と骨盤・股関節機構の間、すね外装と太もも・膝サーボの間に重なりがないことを確認した。サーボは簡略形状。実機の端子、配線、シム、組立途中の通過経路、積層方向と荷重に対する強度は未検証。
 
 ### 素体と元のA案（`mount="original"`）の比較
 

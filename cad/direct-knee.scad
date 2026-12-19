@@ -2,6 +2,9 @@
 use <hip-layouts.scad>
 use <roll-pitch-mount.scad>
 use <pelvis.scad>
+use <leg-shells.scad>
+print_part = ""; // ["",thigh,shin]
+right_side = false;
 $fn = 48;
 // External rotation, abduction, hip flexion, knee flexion (degrees).
 left = [0,0,0,0];
@@ -47,31 +50,15 @@ module crossed_yoke() {
 }
 
 module direct_thigh() {
-    color("#e2b579") {
-        fork(true,50);
-        for(s=[-1,1]) {
-            hull() {
-                translate([s*20.7,0,-48]) cube([3,20,4],center=true);
-                translate(knee_center+[s*17.51,0,39]) cube([3,24,4],center=true);
-            }
-            translate(knee_center+[s*17.51,0,27]) cube([3,24,22],center=true);
-        }
-        box([-20,-8,-60],[22,8,-55]);
-    }
+    color("#ffdfca") thigh_shell(knee_center);
+    horn_bolts();
+    translate(knee_center) rotate([90,0,0]) pitch_fasteners();
     translate(knee_center) rotate([0,90,0]) rotate(90) servo("#db8837");
 }
 
 module shin() {
-    ankle = [9.5*unit,0,floor_z+thigh_length+13];
-    color("#87afbe") {
-        fork(true,39);
-        box([-20,-9,-39],[20,9,-34]);
-        for(s=[-1,1]) hull() {
-            translate([s*20.7,0,-36]) cube([3,18,6],center=true);
-            translate(ankle+[s*10,0,0]) cube([3,14,8],center=true);
-        }
-        translate(ankle) box([-12,-22,-13],[12,15,0]);
-    }
+    color("#ffdfca") shin_shell(floor_z+thigh_length);
+    horn_bolts();
 }
 
 // [SVG height, lateral center, half width, half depth]. Rounded joint ends
@@ -127,6 +114,7 @@ module leg_pose(a,reference) {
         }
     }
 }
+module assembly() {
 if(view!="mechanism" && (!group || group==1)) reference_pelvis();
 if(!intersecting && view!="reference" && (!group || group==1))
     translate([0,0,roll_z+yaw_height()]) intersection() {
@@ -136,4 +124,10 @@ if(!intersecting && view!="reference" && (!group || group==1))
 for(s=pair ? [-1,1] : [1]) scale([s,1,1]) translate([hip_x,0,0]) {
     if(view!="reference") leg_pose(s==1 ? left : right,false);
     if(view!="mechanism") leg_pose(s==1 ? left : right,true);
+}
+}
+if(print_part=="") assembly();
+else scale([right_side ? -1 : 1,1,1]) {
+    if(print_part=="thigh") translate([0,0,thigh_length-25]) thigh_shell(knee_center);
+    if(print_part=="shin") translate([0,0,-floor_z-thigh_length]) shin_shell(floor_z+thigh_length);
 }
