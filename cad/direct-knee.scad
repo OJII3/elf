@@ -10,10 +10,10 @@ group = 0; // [0:all,1:torso,2:carrier,3:crosspiece,4:thigh,5:shin]
 unit = 650/684;
 hip_x = 36*unit;
 yaw_x = 29;
-mount = "compact"; // [original,compact,intersecting]
-assert(mount=="original" || mount=="compact" || mount=="intersecting");
+mount = "original"; // [original,intersecting]
+assert(mount=="original" || mount=="intersecting");
 intersecting = mount=="intersecting";
-roll_z = intersecting ? 0 : (mount=="compact" ? 29 : 32);
+roll_z = intersecting ? 0 : 32;
 roll_y = intersecting ? 33.5 : 0;
 yaw_y = intersecting ? 10 : 0;
 thigh_length = 135*unit;
@@ -29,24 +29,6 @@ module yaw_carrier() {
         for(s=[-1,1]) scale([1,s,1]) box([-13,16.01,20],[13,19,37]);
     }
     rotate([90,0,0]) servo("#0c9c94");
-}
-
-// Keep the space under the Roll case free as the cradle swings out.
-module compact_cradle() {
-    color("#83b2c6") {
-        translate([0,0,roll_z]) fork(false,roll_z-12.38);
-        for(s=[-1,1]) {
-            scale([1,s,1]) box([-18.5,19.2,12.38],[18.5,22.2,15.4]);
-            scale([s,1,1]) difference() {
-                union() {
-                    box([16.01,-22.2,7],[18.5,22.2,15.4]);
-                    box([16.01,5,-13],[18.5,26,13]);
-                }
-                rotate([0,90,0]) cylinder(d=22,h=20);
-            }
-        }
-    }
-    rotate([0,90,0]) servo("#4572cf");
 }
 
 // The long end points forward, clear of the rear Roll fork throughout flexion.
@@ -126,7 +108,6 @@ module leg_pose(a,reference) {
         pivot(roll_origin,[0,-a[1],0]) {
             if(!reference && (!group || group==3)) {
                 if(intersecting) crossed_yoke();
-                else if(mount=="compact") compact_cradle();
                 else crosspiece();
             }
             rotate([-a[2],0,0]) {
