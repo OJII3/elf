@@ -39,14 +39,16 @@ module horn_bolts() {
 }
 module thigh_shell(k) {
     rows=[[-34,0,0,30.5,32],[-54,1,0,30,31],[-80,3,0,28,28],
-          [k.z+39,k.x,0,27,26],[k.z+25,k.x,0,25,23]];
+          [k.z+39,k.x,0,27,26],[k.z+29,k.x,0,25.6,23.8],
+          [k.z+22,k.x,0,24,22.7],[k.z+17.5,k.x,0,22.7,22.2]];
     difference() {
         union() {
             difference() {
                 skin(rows);
-                skin(concat([[-33,0,0,30.5,32]],rows,[[k.z+24,k.x,0,25,23]]),wall);
+                skin(concat([[-33,0,0,30.5,32]],rows,[[k.z+16,k.x,0,22.7,22.2]]),wall);
             }
             cheeks(46);
+            translate(k) thigh_lip();
             translate(k) for(s=[-1,1]) scale([s,1,1]) hull() {
                 box([16.2,-14,25],[20,14,42]);
                 box([22,-6,32],[25.8,6,39]);
@@ -54,6 +56,7 @@ module thigh_shell(k) {
         }
         horn_bores();
         translate(k) {
+            box([-16.2,-12.6,16],[16.2,12.6,36]);
             // Relief for the drive label and recessed access to the case screws.
             box([15,-7.5,24],[17.5,7.5,36]);
             rotate([90,0,0]) pitch_pattern() {
@@ -73,39 +76,65 @@ module calf_shell(sole) {
         skin(concat([[-27,1,0,25,23]],rows,[[sole+4,x,-4,11,16]]),wall);
     }
 }
-// The front shield turns with the shin. Keep the rear open for flexion.
-module knee_cap() {
-    // Wrap around the case corners, stopping short of the horn screw heads.
-    module profile(inset) {
-        for(s=[-1,1]) translate([s*17,-14,0]) cylinder(r=6.5-inset,h=0.1);
-        scale([23.5-inset,23-inset,1]) cylinder(r=1,h=0.1);
-    }
-    module hood(inset) {
+// Both lips follow the same barrel about X. Positive angles sweep down.
+// Blend the barrel into the elliptical shell, tangent at both ends.
+module front_blend(radius,width,angle,height,offset,rx,ry) {
+    arc_steps=ceil(abs(angle)/3);
+    shin=height<0;
+    rim_steps=shin ? 6 : 0;
+    n=shin ? 48 : 24;
+    steps=16;
+    stride=2*(n+1);
+    // Roll the outer and inner surfaces towards each other at the U-shaped rim.
+    points=[for(i=[-arc_steps-rim_steps:steps],j=[0:stride-1]) let(
+        t=max(0,i/steps), w=t*t*(3-2*t), inside=j>n,
+        u=2*(inside ? stride-1-j : j)/n-1,
+        roll=max(0,-i-arc_steps)*14,
+        edge=shin ? angle-15*u*u+9*abs(u)^16 : angle,
+        r=radius-3*u*u-(shin ? 2.4*u^12 : 0),
+        phi=-edge*max(-1,i/arc_steps)-atan2(wall/2*sin(roll),r-wall/2),
+        d=wall/2*(1+(inside ? 1 : -1)*cos(roll)),
+        x=width*u+offset*w,
+        a=r-d,
+        b=(ry-d)*sqrt(1-(width*u/(rx-d))^2))
+        i<0 ? [x,-a*cos(phi),-a*sin(phi)] : [x,-a*(1-w)-b*w,height*t]];
+    last=steps+arc_steps+rim_steps;
+    sides=[for(i=[0:last-1],j=[0:stride-1]) let(
+        a=i*stride+j,b=i*stride+(j+1)%stride)
+        each [[a,a+stride,b],[b,a+stride,b+stride]]];
+    rim=[for(j=[0:n-1]) let(k=stride-1-j) each [[j,j+1,k],[j+1,k-1,k]]];
+    faces=concat(sides,rim,[[for(j=[stride-1:-1:0]) last*stride+j]]);
+    polyhedron(points,height>0 ? faces : [for(f=faces) [for(j=[len(f)-1:-1:0]) f[j]]],convexity=6);
+}
+lip_radius=22;
+lip_angle=83;
+function thigh_overhang() = lip_radius*sin(lip_angle);
+module thigh_lip() {
+    front_blend(lip_radius,18.8,lip_angle,19,0,23,22.3);
+    for(s=[-1,1]) scale([s,1,1]) difference() {
         hull() {
-            translate([0,0,22+inset/2]) profile(inset);
-            translate([0,0,-17]) profile(inset);
+            translate([16.5,0,0]) rotate([0,90,0]) cylinder(r=14,h=2.2);
+            box([16.5,-18,0],[18.7,12,2]);
+            box([16.5,-14,24],[18.7,12,26]);
         }
-        hull() {
-            translate([0,0,-17]) profile(inset);
-            translate([1,0,-28]) scale([25-inset,23-inset,1]) cylinder(r=1,h=0.1);
-        }
+        translate([16,0,0]) rotate([0,90,0]) cylinder(r=11.5,h=4);
     }
-    intersection() {
-        difference() {
-            hood(0);
-            hood(wall);
-        }
-        box([-28,-30,-29],[28,-8.8,24]);
-    }
+}
+module shin_lip() {
+    front_blend(25.8,21,-9,-29,1,25,23);
 }
 module shin_shell(sole) {
     difference() {
         union() {
             calf_shell(sole);
-            knee_cap();
+            shin_lip();
             for(s=[-1,1]) scale([s,1,1]) hull() {
-                box([seat,-10,0],[seat+ear,6,4]);
-                box([seat,-10,18],[seat+ear,-2,22]);
+                translate([seat,0,0]) rotate([0,90,0]) {
+                    for(a=[0:15:90]) translate([0,0,1.5*(1-cos(a))])
+                        cylinder(r=14.5+1.5*sin(a),h=ear-3*(1-cos(a)));
+                }
+                translate([seat,-16,3]) rotate([0,90,0]) cylinder(r=5.5,h=1.6);
+                translate([seat,-9,-27]) rotate([0,90,0]) cylinder(r=3,h=2.1);
             }
             // Clip the roots to the tapered outer profile.
             intersection() {

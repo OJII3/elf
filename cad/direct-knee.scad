@@ -128,6 +128,6 @@ for(s=pair ? [-1,1] : [1]) scale([s,1,1]) translate([hip_x,0,0]) {
 }
 if(print_part=="") assembly();
 else scale([right_side ? -1 : 1,1,1]) {
-    if(print_part=="thigh") translate([0,0,thigh_length-25]) thigh_shell(knee_center);
+    if(print_part=="thigh") translate([0,0,thigh_length+thigh_overhang()]) thigh_shell(knee_center);
     if(print_part=="shin") translate([0,0,-floor_z-thigh_length]) shin_shell(floor_z+thigh_length);
 }
