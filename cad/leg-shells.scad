@@ -75,14 +75,27 @@ module calf_shell(sole) {
 }
 // The front shield turns with the shin. Keep the rear open for flexion.
 module knee_cap() {
-    rows=[[16,0,0,19,19],[9,0,0,23,22],[0,0,0,24,23],
-          [-28,1,0,25,23],[-43,2,1,24,23]];
+    // Wrap around the case corners, stopping short of the horn screw heads.
+    module profile(inset) {
+        for(s=[-1,1]) translate([s*17,-14,0]) cylinder(r=6.5-inset,h=0.1);
+        scale([23.5-inset,23-inset,1]) cylinder(r=1,h=0.1);
+    }
+    module hood(inset) {
+        hull() {
+            translate([0,0,22+inset/2]) profile(inset);
+            translate([0,0,-17]) profile(inset);
+        }
+        hull() {
+            translate([0,0,-17]) profile(inset);
+            translate([1,0,-28]) scale([25-inset,23-inset,1]) cylinder(r=1,h=0.1);
+        }
+    }
     intersection() {
         difference() {
-            skin(rows);
-            skin(concat([[17,0,0,19,19]],rows),wall);
+            hood(0);
+            hood(wall);
         }
-        box([-28,-30,-33],[28,-17,17]);
+        box([-28,-30,-29],[28,-8.8,24]);
     }
 }
 module shin_shell(sole) {
@@ -90,6 +103,10 @@ module shin_shell(sole) {
         union() {
             calf_shell(sole);
             knee_cap();
+            for(s=[-1,1]) scale([s,1,1]) hull() {
+                box([seat,-10,0],[seat+ear,6,4]);
+                box([seat,-10,18],[seat+ear,-2,22]);
+            }
             // Clip the roots to the tapered outer profile.
             intersection() {
                 cheeks(40);
