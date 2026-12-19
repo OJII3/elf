@@ -1,6 +1,7 @@
 // 650 mm, layout A. Origin on the pelvis midline at the hip pitch height.
 use <hip-layouts.scad>
 use <roll-pitch-mount.scad>
+use <pelvis.scad>
 $fn = 48;
 // External rotation, abduction, hip flexion, knee flexion (degrees).
 left = [0,0,0,0];
@@ -10,28 +11,27 @@ view = "mechanism"; // [mechanism,reference,overlay]
 group = 0; // [0:all,1:torso,2:carrier,3:crosspiece,4:thigh,5:shin]
 unit = 650/684;
 hip_x = 36*unit;
-yaw_x = 29;
+yaw_x = yaw_location().x;
 mount = "original"; // [original,intersecting]
 assert(mount=="original" || mount=="intersecting");
 intersecting = mount=="intersecting";
 roll_z = intersecting ? 0 : 32;
 roll_y = intersecting ? 33.5 : 0;
 // Keep the two rear walls apart during simultaneous external rotation.
-yaw_y = intersecting ? 10 : 6;
+yaw_y = intersecting ? 10 : yaw_location().y;
 thigh_length = 135*unit;
 floor_z = -295*unit;
 knee_center = [4.5*unit,0,-thigh_length];
 
-module yaw_carrier() {
+module crossed_carrier() {
     color("#bdcfdb") {
-        if(intersecting) hull() {
+        hull() {
             box([-13,-19,37],[13,19,40]);
             translate([yaw_x-hip_x,yaw_y-roll_y,37]) cylinder(d=21.5,h=3);
-        } else box([-16,-19,37],[13,19,40]);
+        }
         for(s=[-1,1]) scale([1,s,1]) box([-13,16.01,20],[13,19,37]);
     }
-    if(intersecting) rotate([90,0,0]) servo("#0c9c94");
-    else roll_reference();
+    rotate([90,0,0]) servo("#0c9c94");
 }
 
 // The long end points forward, clear of the rear Roll fork throughout flexion.
@@ -104,10 +104,13 @@ module reference_leg(lower) {
 module leg_pose(a,reference) {
     yaw_origin = reference ? [0,0,0] : [yaw_x-hip_x,yaw_y,0];
     roll_origin = [0,0,reference ? 0 : roll_z];
-    if(!reference && (!group || group==1))
+    if(intersecting && !reference && (!group || group==1))
         translate(yaw_origin+[0,0,roll_z+59.2]) rotate([180,0,0]) servo("#9570b5");
     pivot(yaw_origin,[0,0,a[0]]) {
-        if(!reference && (!group || group==2)) translate([0,roll_y,roll_z]) yaw_carrier();
+        if(!reference && (!group || group==2)) {
+            if(intersecting) translate([0,roll_y,roll_z]) crossed_carrier();
+            else translate(yaw_origin+[0,0,roll_z+yaw_height()]) carrier_assembly();
+        }
         pivot(roll_origin,[0,-a[1],0]) {
             if(!reference && (!group || group==3)) {
                 if(intersecting) crossed_yoke();
@@ -125,6 +128,11 @@ module leg_pose(a,reference) {
     }
 }
 if(view!="mechanism" && (!group || group==1)) reference_pelvis();
+if(!intersecting && view!="reference" && (!group || group==1))
+    translate([0,0,roll_z+yaw_height()]) intersection() {
+        frame_assembly();
+        if(!pair) box([0,-50,-20],[60,50,50]);
+    }
 for(s=pair ? [-1,1] : [1]) scale([s,1,1]) translate([hip_x,0,0]) {
     if(view!="reference") leg_pose(s==1 ? left : right,false);
     if(view!="mechanism") leg_pose(s==1 ? left : right,true);
