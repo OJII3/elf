@@ -19,8 +19,8 @@ module drill(d, t) {
     translate([0,0,-1]) cylinder(d=d,h=t+2);
 }
 
-module case_holes(row, t=mount_t) {
-    for(x=[-lug_x,lug_x], y=[near_row,row])
+module case_holes(rows, t=mount_t) {
+    for(x=[-lug_x,lug_x], y=rows)
         translate([x,y,0]) {
             drill(2.4,t);
             if(t>mount_t) translate([0,0,mount_t]) cylinder(d=4.5,h=t);
@@ -29,10 +29,10 @@ module case_holes(row, t=mount_t) {
 
 module back_cutouts(t=mount_t) {
     block([-10.8,11.1,-1],[10.8,30,t+1]);
-    case_holes(back_row,t);
+    case_holes([near_row,back_row],t);
 }
 
-// Both the label and rear cover must clear the near screw row during insertion.
+// Keep both cheeks continuous; only the far end carries the four case screws.
 socket_half = 15.2;
 socket_depth = 38.4;
 socket_mouth = 5.4;
@@ -41,16 +41,20 @@ socket_gap = 0.25;
 
 module socket_void() {
     w = 24.73/2+socket_gap;
-    block([-w,0,-case_t-socket_gap],[w,35.6,socket_gap]);
-    block([-8.25,0,-1],[8.25,35.6,4]);
-    block([-9.55,0,-case_t-2.25],[9.55,30.3,-case_t]);
-    case_holes(drive_row);
-    translate([0,0,-case_t]) rotate([0,180,0]) back_cutouts();
+    block([-w,0,-case_t-socket_gap],[w,35.25,socket_gap]);
+    block([-10.8,0,-case_t-4],[10.8,30,-case_t+1]);
+    block([-10.8,0,-1],[10.8,26,4]);
+    block([-8.25,0,-1],[8.25,35.25,4]);
+    case_holes([drive_row]);
+    translate([0,0,-case_t]) rotate([0,180,0]) case_holes([back_row]);
     drill(22.6,4);
 }
 
 module socket_shell(end=socket_depth) {
-    block([-socket_half,socket_mouth,-case_t-mount_t],[socket_half,end,socket_lip]);
+    r = 3;
+    hull() for(x=[-1,1], z=[-case_t-mount_t+r,socket_lip-r])
+        translate([x*(socket_half-r),socket_mouth,z]) rotate([-90,0,0])
+            cylinder(r=r,h=end-socket_mouth);
 }
 
 module flange_holes() {
@@ -58,9 +62,9 @@ module flange_holes() {
     for(a=[0:90:270]) rotate(a) translate([pcd_r,0,0]) drill(3.5,flange_t);
 }
 
-module case_heads(row=back_row) {
+module case_heads(row=back_row, socket=false) {
     color("#738198")
-    for(x=[-lug_x,lug_x], y=[near_row,row])
+    for(x=[-lug_x,lug_x], y=socket ? [row] : [near_row,row])
         translate([x,y,row==drive_row ? socket_lip : mount_t]) cylinder(d=4,h=1.6);
 }
 
@@ -92,8 +96,9 @@ module motor(accent, angle=0) {
 
 // Print a short section of the actual socket to check the sliding fit first.
 module gauges() {
-    translate([0,0,-socket_mouth]) rotate([90,0,0]) difference() {
-        socket_shell(16);
+    translate([0,0,socket_depth]) rotate([-90,0,0]) difference() {
+        socket_shell();
+        block([-20,0,-40],[20,25,5]);
         socket_void();
     }
     translate([31,15,0]) difference() {

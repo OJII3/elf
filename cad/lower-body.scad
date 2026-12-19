@@ -211,8 +211,8 @@ module leg(a,i) {
             if(show_motors) translate([0,0,-roll_h]) roll_mount() motor("#29b6a6",-a[1]);
             if(show_hardware) {
                 translate([yaw_x,yaw_y,deck]) rotate(45) rotate([180,0,0]) flange_heads();
-                roll_back_mount() case_heads();
-                translate([0,0,-roll_h]) roll_mount() case_heads(drive_row);
+                roll_back_mount() case_heads(socket=true);
+                translate([0,0,-roll_h]) roll_mount() case_heads(drive_row,socket=true);
             }
         }
         translate([roll_x,0,0]) rotate([0,-a[1],0]) translate([-roll_x,0,0]) {
@@ -221,8 +221,8 @@ module leg(a,i) {
                 if(show_motors) translate([0,0,-roll_h]) pitch_mount() motor("#597dde",-a[2]);
                 if(show_hardware) {
                     translate([0,0,-roll_h]) roll_mount() translate([0,0,horn_z]) flange_heads();
-                    pitch_back_mount() case_heads();
-                    translate([0,0,-roll_h]) pitch_mount() case_heads(drive_row);
+                    pitch_back_mount() case_heads(socket=true);
+                    translate([0,0,-roll_h]) pitch_mount() case_heads(drive_row,socket=true);
                 }
             }
             if(show_legs) translate([0,0,-roll_h]) rotate([-a[2],0,0]) {
