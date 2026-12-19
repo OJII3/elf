@@ -10,17 +10,55 @@ group = 0; // [0:all,1:torso,2:carrier,3:crosspiece,4:thigh,5:shin]
 unit = 650/684;
 hip_x = 36*unit;
 yaw_x = 29;
-roll_z = 32;
+mount = "compact"; // [original,compact,intersecting]
+assert(mount=="original" || mount=="compact" || mount=="intersecting");
+intersecting = mount=="intersecting";
+roll_z = intersecting ? 0 : (mount=="compact" ? 29 : 32);
+roll_y = intersecting ? 33.5 : 0;
+yaw_y = intersecting ? 10 : 0;
 thigh_length = 135*unit;
 floor_z = -295*unit;
 knee_center = [4.5*unit,0,-thigh_length];
 
 module yaw_carrier() {
     color("#bdcfdb") {
-        box([-16,-19,37],[13,19,40]);
+        if(intersecting) hull() {
+            box([-13,-19,37],[13,19,40]);
+            translate([yaw_x-hip_x,yaw_y-roll_y,37]) cylinder(d=21.5,h=3);
+        } else box([-16,-19,37],[13,19,40]);
         for(s=[-1,1]) scale([1,s,1]) box([-13,16.01,20],[13,19,37]);
     }
     rotate([90,0,0]) servo("#0c9c94");
+}
+
+// Keep the space under the Roll case free as the cradle swings out.
+module compact_cradle() {
+    color("#83b2c6") {
+        translate([0,0,roll_z]) fork(false,roll_z-12.38);
+        for(s=[-1,1]) {
+            scale([1,s,1]) box([-18.5,19.2,12.38],[18.5,22.2,15.4]);
+            scale([s,1,1]) difference() {
+                union() {
+                    box([16.01,-22.2,7],[18.5,22.2,15.4]);
+                    box([16.01,5,-13],[18.5,26,13]);
+                }
+                rotate([0,90,0]) cylinder(d=22,h=20);
+            }
+        }
+    }
+    rotate([0,90,0]) servo("#4572cf");
+}
+
+// The long end points forward, clear of the rear Roll fork throughout flexion.
+module crossed_yoke() {
+    color("#83b2c6") {
+        translate([0,roll_y,0]) fork(false,20);
+        box([-10,-30,-20],[10,roll_y+22.2,-17]);
+        box([-18.5,-33,-17],[18.5,-14,-12.38]);
+        for(s=[-1,1]) scale([s,1,1])
+            box([16.01,-34,-14],[18.5,-14,12]);
+    }
+    rotate([0,90,0]) rotate(180) servo("#4572cf");
 }
 
 module direct_thigh() {
@@ -79,14 +117,18 @@ module reference_leg(lower) {
 }
 
 module leg_pose(a,reference) {
-    yaw_origin = reference ? [0,0,0] : [yaw_x-hip_x,0,0];
+    yaw_origin = reference ? [0,0,0] : [yaw_x-hip_x,yaw_y,0];
     roll_origin = [0,0,reference ? 0 : roll_z];
     if(!reference && (!group || group==1))
         translate(yaw_origin+[0,0,roll_z+59.2]) rotate([180,0,0]) servo("#9570b5");
     pivot(yaw_origin,[0,0,a[0]]) {
-        if(!reference && (!group || group==2)) translate(roll_origin) yaw_carrier();
+        if(!reference && (!group || group==2)) translate([0,roll_y,roll_z]) yaw_carrier();
         pivot(roll_origin,[0,-a[1],0]) {
-            if(!reference && (!group || group==3)) crosspiece();
+            if(!reference && (!group || group==3)) {
+                if(intersecting) crossed_yoke();
+                else if(mount=="compact") compact_cradle();
+                else crosspiece();
+            }
             rotate([-a[2],0,0]) {
                 if(!group || group==4) {
                     if(reference) reference_leg(false); else direct_thigh();
