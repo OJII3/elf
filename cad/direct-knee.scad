@@ -1,5 +1,6 @@
 // 650 mm, layout A. Origin on the pelvis midline at the hip pitch height.
 use <hip-layouts.scad>
+use <roll-pitch-mount.scad>
 $fn = 48;
 // External rotation, abduction, hip flexion, knee flexion (degrees).
 left = [0,0,0,0];
@@ -15,7 +16,8 @@ assert(mount=="original" || mount=="intersecting");
 intersecting = mount=="intersecting";
 roll_z = intersecting ? 0 : 32;
 roll_y = intersecting ? 33.5 : 0;
-yaw_y = intersecting ? 10 : 0;
+// Keep the two rear walls apart during simultaneous external rotation.
+yaw_y = intersecting ? 10 : 6;
 thigh_length = 135*unit;
 floor_z = -295*unit;
 knee_center = [4.5*unit,0,-thigh_length];
@@ -28,7 +30,8 @@ module yaw_carrier() {
         } else box([-16,-19,37],[13,19,40]);
         for(s=[-1,1]) scale([1,s,1]) box([-13,16.01,20],[13,19,37]);
     }
-    rotate([90,0,0]) servo("#0c9c94");
+    if(intersecting) rotate([90,0,0]) servo("#0c9c94");
+    else roll_reference();
 }
 
 // The long end points forward, clear of the rear Roll fork throughout flexion.
@@ -108,7 +111,7 @@ module leg_pose(a,reference) {
         pivot(roll_origin,[0,-a[1],0]) {
             if(!reference && (!group || group==3)) {
                 if(intersecting) crossed_yoke();
-                else crosspiece();
+                else mounted_pitch();
             }
             rotate([-a[2],0,0]) {
                 if(!group || group==4) {
