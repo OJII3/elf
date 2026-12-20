@@ -48,6 +48,10 @@ module thigh_shell(k) {
                 skin(concat([[-33,0,0,30.5,32]],rows,[[k.z+16,k.x,0,22.7,22.2]]),wall);
             }
             cheeks(46);
+            // Pitch stop tongues grow directly from both horn support plates.
+            // Keep the shell skin out of the impact load path.
+            for(s=[-1,1]) scale([s,1,1])
+                stop_sector(176,184,9,21.3,20.4,seat+ear);
             translate(k) thigh_lip();
             translate(k) for(s=[-1,1]) scale([s,1,1]) hull() {
                 box([16.2,-14,25],[20,14,42]);
@@ -117,6 +121,8 @@ lip_radius=22;
 lip_angle=83;
 function thigh_overhang() = lip_radius*sin(lip_angle);
 module thigh_lip() {
+    for(s=[-1,1]) scale([s,1,1])
+        stop_sector(210,230,11.8,14,18,21.2);
     front_blend(lip_radius,lip_angle,19,0,23,22.3);
     for(s=[-1,1]) scale([s,1,1]) difference() {
         hull() {
@@ -147,6 +153,11 @@ module shin_shell(sole) {
                 cheeks(40);
                 skin([[12,0,0,27,30],[-28,1,0,25,23],[-43,2,1,24,23]]);
             }
+        }
+        // Slide the shin on at 40° flexion through the two open entry slots.
+        for(s=[-1,1]) scale([s,1,1]) {
+            stop_sector(115,235,11.4,14.5,19,21.6);
+            box([19,-3,12],[21.6,4.2,20]);
         }
         horn_bores();
     }

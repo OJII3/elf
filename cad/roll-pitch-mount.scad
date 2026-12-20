@@ -28,9 +28,29 @@ module pitch_pattern() {
         translate([s*pitch_seat(s),s>0 ? 29 : 32.75,z]) rotate([0,90*s,0]) children();
 }
 
+// Polar angle in the YZ plane: zero points down. Shared stop geometry.
+module stop_sector(a,b,r0,r1,x0,x1) {
+    translate([x0,0,0]) rotate([0,90,0]) rotate(a)
+        rotate_extrude(angle=b-a,$fn=180)
+            translate([r0,0]) square([r1-r0,x1-x0]);
+}
+
 module hip_bracket() {
     difference() {
         union() {
+            // Fixed abutments: moving lug spans 176..184 degrees at neutral.
+            // Flexion rotates about -X: contacts at -20 and +91 degrees.
+            // Both roots return load to the structural roof/rear wall.
+            for(s=[-1,1]) scale([s,1,1]) {
+                hull() {
+                    stop_sector(204,214,18,23,20,24);
+                    box([17,-13,12.65],[24,-8,15.7]);
+                }
+                hull() {
+                    stop_sector(75,85,18,23,20,24);
+                    box([17,30,-8],[24,36,-4]);
+                }
+            }
             // Continuous web and rear wall; the Pitch case enters from -Y.
             box([-19,-29,12.65],[19,38.5,roof]);
             box([-19,35.5,-13.8],[pitch_seat(1),38.5,roof]);
@@ -38,6 +58,11 @@ module hip_bracket() {
             box([16.2,18,-13.8],[pitch_seat(1),36,roof]);
             for(s=[-1,1]) scale([1,s,1]) {
                 y = roll_face(s)+face_gap;
+                // Positive Roll raises the +X wing; the rear stops sit at 30°.
+                if(s>0) for(k=[-1,1]) scale([k,1,1])
+                    translate([0,y+ear,32]) rotate([90,0,0])
+                        rotate(k>0 ? -25 : 5) rotate_extrude(angle=23)
+                            translate([9.5,0]) square([8.3,ear]);
                 hull() {
                     translate([0,y,32]) rotate([-90,0,0]) cylinder(d=21.6,h=ear);
                     box([-15,y,15],[15,y+ear,17]);

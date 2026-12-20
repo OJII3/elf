@@ -34,6 +34,9 @@ module pelvic_frame() {
             box([-44,-32,-0.7],[44,12,3]);
             sides() {
                 bore(38.6,-9.5,3);
+                // Rear tooth stays outside the carrier roof throughout ±30°.
+                rotate(84) rotate_extrude(angle=12)
+                    translate([17.5,-14]) square([3.5,6]);
                 for(x=[-1,1]) scale([x,1,1]) {
                     box([12.7,-38,2],[15,-8,13]);
                     box([9,-38,-9.5],[12,-13,1]);
@@ -86,11 +89,24 @@ module carrier() {
         union() {
             bore(journal_d,-10.6,0);
             bore(22,-10.6,-7.8);
+            for(s=[-1,1]) scale([s,1,1]) {
+                rotate(40) rotate_extrude(angle=14)
+                    translate([16,-13.8]) square([5,3.7]);
+                hull() {
+                    rotate(40) rotate_extrude(angle=14)
+                        translate([16,-13.8]) square([5,2]);
+                    box([8,8,-13.8],[10,10,-11]);
+                }
+            }
             translate(d) {
                 box([-16,-19.9,36.7],[16,19,40]);
                 for(s=[-1,1]) scale([s,1,1]) box([12.7,-19.9,18],[16,19,38]);
                 box([-16,-19.9,18],[16,-16.2,38]);
                 box([-16,16.2,30],[16,19,38]);
+                // Rear cheeks receive the Roll wings on radial faces.
+                for(s=[-1,1]) scale([s,1,1]) translate([0,22,0])
+                    rotate([90,0,0]) linear_extrude(5)
+                        polygon([[13,13*tan(30)],[16,16*tan(30)],[16,24],[13,24]]);
             }
         }
         bore(7.5,-16,1);
@@ -156,7 +172,7 @@ if(part=="assembly") {
         carrier_assembly(stage);
         if(stage>=5) translate(yaw_to_roll()-[0,0,32]) mounted_pitch();
     }
-} else if(part=="frame") translate([0,0,9.5]) pelvic_frame();
+} else if(part=="frame") translate([0,0,14]) pelvic_frame();
 else if(part=="cap") translate([0,0,-35.4]) pelvic_cap();
 else if(part=="carrier-L" || part=="carrier-R")
     translate([0,0,yaw_to_roll().x+16]) rotate([0,90,0])
