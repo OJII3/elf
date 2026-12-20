@@ -63,10 +63,7 @@ module thigh_shell(k) {
             box([-16.2,-12.6,16],[16.2,12.6,36]);
             // Relief for the drive label and recessed access to the case screws.
             box([15,-7.5,24],[17.5,7.5,36]);
-            rotate([90,0,0]) pitch_pattern() {
-                translate([0,0,-5]) cylinder(d=2.4,h=6);
-                cylinder(d=5.4,h=14);
-            }
+            rotate([90,0,0]) pitch_pattern() case_screw_bore();
         }
     }
 }

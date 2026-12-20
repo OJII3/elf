@@ -10,8 +10,13 @@ show_tools = false;
 
 // SO101 Assembly.step: distances from the case midplane, not the shaft tip.
 function roll_face(s) = s < 0 ? 19.2 : 18.05;
-// With 5 mm screws, leave 1.3 mm for the shallow drive holes and 2.2 mm opposite.
-function pitch_seat(s) = s > 0 ? 19.9 : 19;
+function case_seat_depth() = 2.2;
+
+// Origin: underside of the screw head. Local +Z points away from the case.
+module case_screw_bore() {
+    translate([0,0,-case_seat_depth()-1]) cylinder(d=2.4,h=case_seat_depth()+2);
+    cylinder(d=4.5,h=14);
+}
 face_gap = 0.15;
 ear = 4.2;
 roof = 15.7;
@@ -25,7 +30,7 @@ module horn_pattern() {
 }
 module pitch_pattern() {
     for(s=[-1,1], z=[-10.25,10.25])
-        translate([s*pitch_seat(s),s>0 ? 29 : 32.75,z]) rotate([0,90*s,0]) children();
+        translate([s*(16.2+case_seat_depth()),s>0 ? 29 : 32.75,z]) rotate([0,90*s,0]) children();
 }
 
 // Polar angle in the YZ plane: zero points down. Shared stop geometry.
@@ -53,9 +58,9 @@ module hip_bracket() {
             }
             // Continuous web and rear wall; the Pitch case enters from -Y.
             box([-19,-29,12.65],[19,38.5,roof]);
-            box([-19,35.5,-13.8],[pitch_seat(1),38.5,roof]);
+            box([-19,35.5,-13.8],[19.9,38.5,roof]);
             box([-19,30,-13.8],[-16.2,36,roof]);
-            box([16.2,18,-13.8],[pitch_seat(1),36,roof]);
+            box([16.2,18,-13.8],[19.9,36,roof]);
             for(s=[-1,1]) scale([1,s,1]) {
                 y = roll_face(s)+face_gap;
                 // Positive Roll raises the +X wing; the rear stops sit at 30°.
@@ -76,7 +81,7 @@ module hip_bracket() {
         }
         // Drive-side label protrudes 1.1 mm beyond the mounting lands.
         box([15,17,-7.5],[17.5,35.5,7.5]);
-        pitch_pattern() translate([0,0,-4]) cylinder(d=2.4,h=5);
+        pitch_pattern() case_screw_bore();
         roll_seats() translate([0,0,-1]) {
             cylinder(d=7.5,h=ear+2);
             horn_pattern() cylinder(d=3.4,h=ear+2);

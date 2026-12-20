@@ -22,6 +22,13 @@ module posts() {
 module case_row(distance) {
     for(x=[-10.25,10.25]) translate([x,-distance,0]) children();
 }
+module yaw_lower_screws() {
+    case_row(29) translate([0,0,3-case_seat_depth()]) rotate([180,0,0]) children();
+}
+module yaw_upper_screws() {
+    for(row=[8.3,32.75]) case_row(row)
+        translate([0,0,35.4+case_seat_depth()]) children();
+}
 module bearing_seat() {
     bore(seat_d,-7.5,5);
     bore(29.4,-11,-7);
@@ -51,10 +58,8 @@ module pelvic_frame() {
         sides() {
             bearing_seat();
             box([-7.6,-35,1.6],[7.6,-10,4]);
-            case_row(29) {
-                bore(2.4,-2,5);
-                bore(6,-11,-0.7);
-            }
+            yaw_lower_screws() case_screw_bore();
+            case_row(29) bore(6,-11,-0.7);
         }
         posts() bore(3.5,-11,37);
     }
@@ -67,7 +72,7 @@ module pelvic_cap() {
             box([-14,-2,35.4],[14,12,38.2]);
         }
         sides() {
-            for(row=[8.3,32.75]) case_row(row) bore(2.4,34,40);
+            yaw_upper_screws() case_screw_bore();
             // Keep the plug bank and rear cover clear.
             box([-10.8,-30,34],[10.8,-11,40]);
         }
@@ -77,8 +82,8 @@ module pelvic_cap() {
 
 module roll_screw_axes() {
     for(x=[-10.25,10.25]) {
-        translate([x,-19.9,29]) rotate([90,0,0]) children();
-        translate([x,19,32.75]) rotate([-90,0,0]) children();
+        translate([x,-16.2-case_seat_depth(),29]) rotate([90,0,0]) children();
+        translate([x,16.2+case_seat_depth(),32.75]) rotate([-90,0,0]) children();
     }
 }
 
@@ -116,7 +121,7 @@ module carrier() {
         }
         translate(d) {
             box([-7.6,-17.6,17],[7.6,-16,34.6]);
-            roll_screw_axes() translate([0,0,-5]) cylinder(d=2.4,h=6);
+            roll_screw_axes() case_screw_bore();
         }
     }
 }
@@ -134,7 +139,7 @@ module yaw_case() {
         box([-8.74,-29.2,35.2],[8.74,-19.77,37.1]);
     }
     color("#adb9c2") bore(5.5,35.2,37.8);
-    case_row(29) translate([0,0,-0.7]) rotate([180,0,0]) fastener(2,5,4,1.6);
+    yaw_lower_screws() fastener(2,5,4,1.6);
 }
 module frame_assembly(step=5,with_bearings=true,shell_tabs=false) {
     pelvic_frame();
@@ -145,8 +150,7 @@ module frame_assembly(step=5,with_bearings=true,shell_tabs=false) {
     if(step>=1) sides() yaw_case();
     if(step>=2) {
         pelvic_cap();
-        sides() for(row=[8.3,32.75]) case_row(row)
-            translate([0,0,38.2]) fastener(2,5,4,1.6);
+        sides() yaw_upper_screws() fastener(2,5,4,1.6);
         posts() {
             translate([0,0,-0.7]) rotate([180,0,0]) fastener(3,shell_tabs ? 50 : 45,5.7,1.7);
             color("#adb9c2") translate([0,0,shell_tabs ? 41.2 : 38.2]) cylinder(d=6.35,h=4,$fn=6);
