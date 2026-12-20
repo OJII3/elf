@@ -47,6 +47,14 @@ module thigh_shell(k) {
                 skin(concat([[-33,0,0,30.5,32]],rows,[[k.z+16,k.x,0,22.7,22.2]]),wall);
             }
             cheeks(46);
+            // Tie both edges of each cheek to the knee seat without narrowing the case passage.
+            intersection() {
+                skin(rows,0.6);
+                for(s=[-1,1], front=[-1,1]) scale([s,front,1]) hull() {
+                    box([21,7,-42],[31,7+wall,-35]);
+                    translate([s*k.x,0,k.z]) box([18,11.5,38],[28,11.5+wall,42]);
+                }
+            }
             // Pitch stop tongues grow directly from both horn support plates.
             // Keep the shell skin out of the impact load path.
             for(s=[-1,1]) scale([s,1,1])
