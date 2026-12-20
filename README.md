@@ -84,6 +84,25 @@ A案では両脚を同時に30°外旋したときの左右の接続部の隙間
 openscad -D 'pair=false' -D 'view="overlay"' -D 'left=[0,30,0,0]' cad/direct-knee.scad
 ```
 
+### 腰とお尻の外装
+
+![正面、斜め後方、背面、股関節と膝を90°曲げた座位](assets/waist.png)
+
+[腰の外装](cad/pelvis-shell.scad)は骨盤に固定する前後2部品。後ろは左右に丸みを持たせ、裾を股関節Pitch軸より約24 mm下まで回り込ませた。前は座位で太ももが通るように左右を切り上げたため、直立時には股関節の一部が見える。最も広い部分は幅約148 mm。三面図の約132 mmより左右各8 mmほど広い。
+
+![骨盤を上から見た分解図と取付後。下側が前](assets/waist-mount.png)
+
+上板の固定ねじは外装なしのM3×45に代えてM3×50を4本使う。骨盤を支えてナットを外し、前後の外装の取付板を上板に重ねる。ねじを下から通し、厚さ3 mmの取付板の上からナイロックナットで締める。ねじ先端はナットから約4 mm出るため、胴体との隙間を確認する。
+
+```sh
+openscad --export-format binstl -o waist-front.stl -D 'print_part="waist-front"' cad/direct-knee.scad
+openscad --export-format binstl -o waist-back.stl -D 'print_part="waist-back"' cad/direct-knee.scad
+```
+
+上端を下にして出力する。`show_waist=false` で外装を外し、骨盤単体のねじ長さに戻せる。交差軸の比較案には外装を付けない。
+
+左脚の屈曲0〜90°、外旋と外転各0〜30°を別々に1°刻みで確認した。さらに外旋と外転を各0・10・20°、屈曲を0〜90°の15°刻みで組み合わせた63姿勢で、外装と股関節機構・太ももの重なりがないことを確認した。配線、造形後の反り、取付板の強度は未確認。
+
 ### 股下から足裏まで
 
 ![左から直立、膝45°、股関節と膝を各90°曲げた座位、脚の縦断面。橙は膝サーボと締結部](assets/leg-shells.png)

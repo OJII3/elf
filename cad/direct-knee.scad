@@ -3,7 +3,9 @@ use <hip-layouts.scad>
 use <roll-pitch-mount.scad>
 use <pelvis.scad>
 use <leg-shells.scad>
-print_part = ""; // ["",thigh,shin]
+use <pelvis-shell.scad>
+print_part = ""; // ["",thigh,shin,waist-front,waist-back]
+show_waist = true;
 right_side = false;
 $fn = 48;
 // External rotation, abduction, hip flexion, knee flexion (degrees).
@@ -117,9 +119,12 @@ module leg_pose(a,reference) {
 module assembly() {
 if(view!="mechanism" && (!group || group==1)) reference_pelvis();
 if(!intersecting && view!="reference" && (!group || group==1))
-    translate([0,0,roll_z+yaw_height()]) intersection() {
-        frame_assembly();
-        if(!pair) box([0,-50,-20],[60,50,50]);
+    intersection() {
+        union() {
+            translate([0,0,roll_z+yaw_height()]) frame_assembly(shell_tabs=show_waist);
+            if(show_waist) color("#ffdfca") for(back=[false,true]) pelvis_shell(back);
+        }
+        if(!pair) box([0,-70,-40],[90,70,150]);
     }
 for(s=pair ? [-1,1] : [1]) scale([s,1,1]) translate([hip_x,0,0]) {
     if(view!="reference") leg_pose(s==1 ? left : right,false);
@@ -127,6 +132,8 @@ for(s=pair ? [-1,1] : [1]) scale([s,1,1]) translate([hip_x,0,0]) {
 }
 }
 if(print_part=="") assembly();
+else if(print_part=="waist-front" || print_part=="waist-back")
+    translate([0,0,shell_top()]) rotate([180,0,0]) pelvis_shell(print_part=="waist-back");
 else scale([right_side ? -1 : 1,1,1]) {
     if(print_part=="thigh") translate([0,0,thigh_length+thigh_overhang()]) thigh_shell(knee_center);
     if(print_part=="shin") translate([0,0,-floor_z-thigh_length]) shin_shell(floor_z+thigh_length);

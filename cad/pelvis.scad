@@ -120,7 +120,7 @@ module yaw_case() {
     color("#adb9c2") bore(5.5,35.2,37.8);
     case_row(29) translate([0,0,-0.7]) rotate([180,0,0]) fastener(2,5,4,1.6);
 }
-module frame_assembly(step=5,with_bearings=true) {
+module frame_assembly(step=5,with_bearings=true,shell_tabs=false) {
     pelvic_frame();
     if(with_bearings) sides() color("#89909c") difference() {
         bore(32,-7.5,-0.5);
@@ -132,8 +132,8 @@ module frame_assembly(step=5,with_bearings=true) {
         sides() for(row=[8.3,32.75]) case_row(row)
             translate([0,0,38.2]) fastener(2,5,4,1.6);
         posts() {
-            translate([0,0,-0.7]) rotate([180,0,0]) fastener(3,45,5.7,1.7);
-            color("#adb9c2") translate([0,0,38.2]) cylinder(d=6.35,h=4,$fn=6);
+            translate([0,0,-0.7]) rotate([180,0,0]) fastener(3,shell_tabs ? 50 : 45,5.7,1.7);
+            color("#adb9c2") translate([0,0,shell_tabs ? 41.2 : 38.2]) cylinder(d=6.35,h=4,$fn=6);
         }
     }
 }
