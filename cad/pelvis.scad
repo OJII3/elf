@@ -2,7 +2,7 @@
 use <hip-layouts.scad>
 use <roll-pitch-mount.scad>
 $fn = 64;
-part = "assembly"; // [assembly,frame,cap,carrier-L,carrier-R,gauge]
+part = "assembly"; // [assembly,frame,cap,rear-brace,carrier-L,carrier-R,gauge]
 stage = 5; // [0:5]
 angle = 0;
 bearings = true;
@@ -35,6 +35,23 @@ module waist_side_axes(back) {
     for(s=[-1,1]) scale([s,1,1]) translate([0,back ? 6 : -6,10])
         rotate([0,90,0]) children();
 }
+module brace_axes() {
+    for(x=[-4,4]) translate([x,0,-4]) rotate([-90,0,0]) children();
+}
+module rear_shell_axis() {
+    translate([0,0,10-32-yaw_height()]) rotate([-90,0,0]) children();
+}
+module rear_brace() {
+    color("#7695ac") difference() {
+        rotate([90,0,90]) translate([0,0,-8]) linear_extrude(16)
+            polygon([[21,2],[37,2],[44,-66],[44,-79],[35.5,-79],[35.5,-66],[27,-15],[21,-10]]);
+        brace_axes() {
+            bore(3.4,20,35);
+            bore(6.6,34,40);
+        }
+        rear_shell_axis() bore(2.5,35,45);
+    }
+}
 module bearing_seat() {
     bore(seat_d,-7.5,5);
     bore(29.4,-11,-7);
@@ -58,10 +75,12 @@ module pelvic_frame() {
             }
             box([-41,-32,-9.5],[41,-29,0]);
             box([-14,9.5,-9.5],[14,12,0]);
+            box([-8,11,-9.5],[8,21,3]);
             box([-1.6,-30,-9.5],[1.6,11,0]);
             posts() bore(10.8,2,35.4);
             for(s=[-1,1]) scale([s,1,1]) box([42,-11,-0.7],[51,11,15]);
         }
+        brace_axes() bore(2.5,13,22);
         for(back=[false,true]) waist_side_axes(back) bore(2.5,43,52);
         sides() {
             bearing_seat();
@@ -158,6 +177,11 @@ module frame_assembly(step=5,with_bearings=true,shell_tabs=false) {
     if(step>=1) sides() yaw_case();
     if(step>=2) {
         pelvic_cap();
+        if(shell_tabs) {
+            rear_brace();
+            brace_axes() translate([0,0,34]) fastener(3,20,5.7,1.7);
+            rear_shell_axis() translate([0,0,49]) fastener(3,12,5.7,1.7);
+        }
         if(shell_tabs) for(back=[false,true]) waist_side_axes(back)
             translate([0,0,56]) fastener(3,12,5.7,1.7);
         sides() yaw_upper_screws() fastener(2,5,4,1.6);
@@ -187,6 +211,7 @@ if(part=="assembly") {
         if(stage>=5) translate(yaw_to_roll()-[0,0,32]) mounted_pitch();
     }
 } else if(part=="frame") translate([0,0,14]) pelvic_frame();
+else if(part=="rear-brace") translate([0,0,8]) rotate([0,90,0]) rear_brace();
 else if(part=="cap") translate([0,0,-35.4]) pelvic_cap();
 else if(part=="carrier-L" || part=="carrier-R")
     translate([0,0,yaw_to_roll().x+16]) rotate([0,90,0])

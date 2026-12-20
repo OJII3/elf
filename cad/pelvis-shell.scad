@@ -38,8 +38,13 @@ module pelvis_shell(back) {
     difference() {
         union() {
             pelvis_skin(back);
+            if(back) translate([0,0,32+yaw_height()]) rear_shell_axis() bore(12,44,52);
             translate([0,0,32+yaw_height()]) waist_side_axes(back) bore(10,51,61);
             box([-12,back ? 1 : -42,z],[12,back ? 35 : -19,z+3]);
+        }
+        if(back) translate([0,0,32+yaw_height()]) rear_shell_axis() {
+            bore(3.4,43,50);
+            bore(6.6,49,60);
         }
         translate([0,0,32+yaw_height()]) waist_side_axes(back) {
             bore(3.4,50,57);
