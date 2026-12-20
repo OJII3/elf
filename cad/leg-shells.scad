@@ -76,11 +76,17 @@ module calf_shell(sole) {
         skin(concat([[-27,1,0,25,23]],rows,[[sole+4,x,-4,11,16]]),wall);
     }
 }
-// Both lips follow the same barrel about X. Positive angles sweep down.
-// Blend the barrel into the elliptical shell, tangent at both ends.
-module front_blend(radius,width,angle,height,offset,rx,ry) {
-    arc_steps=ceil(abs(angle)/3);
+// Tangents at the front and at the horn plate run along X and Y respectively.
+function shin_section(u,d,r) = let(t=abs(u), v=1-t)
+    [sign(u)*(3*v*v*t*(19.5-d)+t*t*(3*v+t)*(seat+ear-d)),
+     (1-t^3)*(r-d)+t*t*t*8.5];
+
+// Blend the knee into the elliptical leg shell.
+module front_blend(radius,angle,height,offset,rx,ry) {
+    thigh_width=18.8;
     shin=height<0;
+    rise=shin ? 17 : 0;
+    arc_steps=ceil((abs(angle)+rise)/3);
     rim_steps=shin ? 6 : 0;
     n=shin ? 48 : 24;
     steps=16;
@@ -90,14 +96,15 @@ module front_blend(radius,width,angle,height,offset,rx,ry) {
         t=max(0,i/steps), w=t*t*(3-2*t), inside=j>n,
         u=2*(inside ? stride-1-j : j)/n-1,
         roll=max(0,-i-arc_steps)*14,
-        edge=shin ? angle-15*u*u+9*abs(u)^16 : angle,
-        r=radius-3*u*u-(shin ? 2.4*u^12 : 0),
-        phi=-edge*max(-1,i/arc_steps)-atan2(wall/2*sin(roll),r-wall/2),
         d=wall/2*(1+(inside ? 1 : -1)*cos(roll)),
-        x=width*u+offset*w,
-        a=r-d,
-        b=(ry-d)*sqrt(1-(width*u/(rx-d))^2))
-        i<0 ? [x,-a*cos(phi),-a*sin(phi)] : [x,-a*(1-w)-b*w,height*t]];
+        p=shin ? shin_section(u,d,radius) : [thigh_width*u,radius-3*u*u-d],
+        edge=angle-rise*(p.x/(seat+ear-d))^2,
+        phi=-edge*max(-1,i/arc_steps)-atan2(wall/2*sin(roll),p.y),
+        side=shin ? abs(u)^6 : 0,
+        x=shin ? (rx-d)*sin(80*u) : thigh_width*u,
+        y=(ry-d)*sqrt(1-(x/(rx-d))^2))
+        i<0 ? [p.x,-p.y*(cos(phi)*(1-side)+side),-p.y*sin(phi)+side*4*min(1,-i/arc_steps)] :
+        [p.x*(1-w)+(x+offset)*w,-p.y*(1-w)-y*w,height*t]];
     last=steps+arc_steps+rim_steps;
     sides=[for(i=[0:last-1],j=[0:stride-1]) let(
         a=i*stride+j,b=i*stride+(j+1)%stride)
@@ -110,7 +117,7 @@ lip_radius=22;
 lip_angle=83;
 function thigh_overhang() = lip_radius*sin(lip_angle);
 module thigh_lip() {
-    front_blend(lip_radius,18.8,lip_angle,19,0,23,22.3);
+    front_blend(lip_radius,lip_angle,19,0,23,22.3);
     for(s=[-1,1]) scale([s,1,1]) difference() {
         hull() {
             translate([16.5,0,0]) rotate([0,90,0]) cylinder(r=14,h=2.2);
@@ -121,7 +128,7 @@ module thigh_lip() {
     }
 }
 module shin_lip() {
-    front_blend(25.8,21,-9,-29,1,25,23);
+    front_blend(25.8,-9,-29,1,25,23);
 }
 module shin_shell(sole) {
     difference() {
@@ -133,8 +140,7 @@ module shin_shell(sole) {
                     for(a=[0:15:90]) translate([0,0,1.5*(1-cos(a))])
                         cylinder(r=14.5+1.5*sin(a),h=ear-3*(1-cos(a)));
                 }
-                translate([seat,-16,3]) rotate([0,90,0]) cylinder(r=5.5,h=1.6);
-                translate([seat,-9,-27]) rotate([0,90,0]) cylinder(r=3,h=2.1);
+                translate([seat,-8,-26]) rotate([0,90,0]) cylinder(r=3,h=1.6);
             }
             // Clip the roots to the tapered outer profile.
             intersection() {
