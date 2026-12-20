@@ -25,17 +25,16 @@ module cheeks(depth) {
         }
     }
 }
-module faces() {
-    for(s=[-1,1]) translate([s*(seat+ear),0,0]) rotate([0,90*s,0]) children();
+module leg_horn_face(s) {
+    translate([s*seat,0,0]) rotate([0,90*s,0]) children();
 }
 module horn_bores() {
-    faces() translate([0,0,-ear-1]) {
-        cylinder(d=8,h=ear+2);
-        horn_pattern() cylinder(d=3.4,h=ear+2);
-    }
+    for(s=[-1,1]) leg_horn_face(s) horn_mount_bores();
 }
 module horn_bolts() {
-    faces() horn_pattern() fastener(3,6,5.7,1.7);
+    // The idle side has a 1.35 mm shim allowance, versus 0.2 mm on drive.
+    for(s=[-1,1]) leg_horn_face(s) horn_pattern()
+        translate([0,0,horn_seat_depth()]) fastener(3,s>0 ? 5 : 6,5.7,1.7);
 }
 module thigh_shell(k) {
     rows=[[-34,0,0,30.5,32],[-54,1,0,30,31],[-80,3,0,28,28],

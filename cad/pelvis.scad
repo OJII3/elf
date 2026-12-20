@@ -11,6 +11,8 @@ function yaw_location() = [29,6,0];
 function yaw_to_roll() = [36*650/684-29,-6,-yaw_height()];
 seat_d = 32.15;
 journal_d = 19.9;
+// Keep the head pockets in the Ø22 flange, clear of the bearing journal.
+yaw_seat_depth = 8.5;
 
 module bore(d,z1,z2) { translate([0,0,z1]) cylinder(d=d,h=z2-z1); }
 module sides() {
@@ -114,10 +116,10 @@ module carrier() {
                         polygon([[13,13*tan(30)],[16,16*tan(30)],[16,24],[13,24]]);
             }
         }
-        bore(7.5,-16,1);
+        bore(6.6,-16,1);
         horn_pattern() {
             bore(3.4,-12,1);
-            bore(6.6,-36,-10.5);
+            bore(6.2,-36,-yaw_seat_depth);
         }
         translate(d) {
             box([-7.6,-17.6,17],[7.6,-16,34.6]);
@@ -162,7 +164,7 @@ module carrier_assembly(step=5) {
     rotate([180,0,0]) fastener(3,6,5.7,1.7);
     if(step>=3) {
         carrier();
-        horn_pattern() translate([0,0,-10.5]) rotate([180,0,0]) fastener(3,12,5.7,1.7);
+        horn_pattern() translate([0,0,-yaw_seat_depth]) rotate([180,0,0]) fastener(3,10,5.7,1.7);
     }
     if(step>=4) translate(yaw_to_roll()) {
         roll_reference();

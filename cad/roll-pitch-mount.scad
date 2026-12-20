@@ -28,6 +28,15 @@ module roll_seats() {
 module horn_pattern() {
     for(a=[45:90:315]) rotate(a) translate([7,0,0]) children();
 }
+// Local Z runs from the horn face toward the screw head.
+module horn_mount_bores() {
+    translate([0,0,-1]) cylinder(d=6.6,h=ear+2);
+    horn_pattern() {
+        translate([0,0,-1]) cylinder(d=3.4,h=ear+2);
+        translate([0,0,horn_seat_depth()]) cylinder(d=6.2,h=ear);
+    }
+}
+function horn_seat_depth() = 3.2;
 module pitch_pattern() {
     for(s=[-1,1], z=[-10.25,10.25])
         translate([s*(16.2+case_seat_depth()),s>0 ? 29 : 32.75,z]) rotate([0,90*s,0]) children();
@@ -82,10 +91,7 @@ module hip_bracket() {
         // Drive-side label protrudes 1.1 mm beyond the mounting lands.
         box([15,17,-7.5],[17.5,35.5,7.5]);
         pitch_pattern() case_screw_bore();
-        roll_seats() translate([0,0,-1]) {
-            cylinder(d=7.5,h=ear+2);
-            horn_pattern() cylinder(d=3.4,h=ear+2);
-        }
+        roll_seats() horn_mount_bores();
         // Entry groove for the end of the idle shaft, not a bearing surface.
         box([-3.15,18,32],[3.15,18.95,45]);
     }
@@ -100,7 +106,7 @@ module fastener(d,len,head,h) {
     if(show_tools) color("#4f9e77",0.45) cylinder(d=head+0.4,h=42);
 }
 module roll_fasteners() {
-    roll_seats() horn_pattern() translate([0,0,ear]) fastener(3,6,5.7,1.7);
+    roll_seats() horn_pattern() translate([0,0,horn_seat_depth()]) fastener(3,5,5.7,1.7);
 }
 module pitch_fasteners() {
     pitch_pattern() fastener(2,5,4,1.6);
