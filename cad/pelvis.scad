@@ -31,6 +31,10 @@ module yaw_upper_screws() {
     for(row=[8.3,32.75]) case_row(row)
         translate([0,0,35.4+case_seat_depth()]) children();
 }
+module waist_side_axes(back) {
+    for(s=[-1,1]) scale([s,1,1]) translate([0,back ? 6 : -6,10])
+        rotate([0,90,0]) children();
+}
 module bearing_seat() {
     bore(seat_d,-7.5,5);
     bore(29.4,-11,-7);
@@ -56,7 +60,9 @@ module pelvic_frame() {
             box([-14,9.5,-9.5],[14,12,0]);
             box([-1.6,-30,-9.5],[1.6,11,0]);
             posts() bore(10.8,2,35.4);
+            for(s=[-1,1]) scale([s,1,1]) box([42,-11,-0.7],[51,11,15]);
         }
+        for(back=[false,true]) waist_side_axes(back) bore(2.5,43,52);
         sides() {
             bearing_seat();
             box([-7.6,-35,1.6],[7.6,-10,4]);
@@ -152,6 +158,8 @@ module frame_assembly(step=5,with_bearings=true,shell_tabs=false) {
     if(step>=1) sides() yaw_case();
     if(step>=2) {
         pelvic_cap();
+        if(shell_tabs) for(back=[false,true]) waist_side_axes(back)
+            translate([0,0,56]) fastener(3,12,5.7,1.7);
         sides() yaw_upper_screws() fastener(2,5,4,1.6);
         posts() {
             translate([0,0,-0.7]) rotate([180,0,0]) fastener(3,shell_tabs ? 50 : 45,5.7,1.7);

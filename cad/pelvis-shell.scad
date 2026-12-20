@@ -38,7 +38,12 @@ module pelvis_shell(back) {
     difference() {
         union() {
             pelvis_skin(back);
+            translate([0,0,32+yaw_height()]) waist_side_axes(back) bore(10,51,61);
             box([-12,back ? 1 : -42,z],[12,back ? 35 : -19,z+3]);
+        }
+        translate([0,0,32+yaw_height()]) waist_side_axes(back) {
+            bore(3.4,50,57);
+            bore(6.6,56,64);
         }
         for(x=[-6.5,6.5]) translate([x,y,z-1]) cylinder(d=3.4,h=5);
     }
