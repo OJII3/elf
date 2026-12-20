@@ -90,7 +90,7 @@ openscad -D 'pair=false' -D 'view="overlay"' -D 'left=[0,30,0,0]' cad/direct-kne
 
 [脚の外装](cad/leg-shells.scad)は片脚2部品。太ももの外装が膝ケースを支え、すねの外装が膝の両ホーンから足裏までをつなぐ。側壁の厚さは半径方向に2.4 mm。膝の前面では太ももの丸い裾をすねの縁の内側に重ねた。すねの上端は[ボディちゃんの膝](https://tamashiiweb.com/item/14630/)を参考に、中央が低いU字形にした。縁は肉厚の半分の半径1.2 mmで表から裏へ丸めた。膝軸を通る中央断面では、太ももの裾が83°、すねの縁が丸みを除いて反対側へ9°回り込む。曲面間の設計隙間は中央で1.4 mm。膝裏は曲げたときに太ももが入るように開けてある。
 
-[ROBOTIS OP3の左脚](https://github.com/ROBOTIS-GIT/ROBOTIS-OP3-Common/blob/master/op3_description/urdf/robotis_op3.structure.lleg.xacro)では股関節Pitchから膝まで110.15 mm、膝から足首Pitchまで110 mmで、その先に足首Rollがある。elfでは三面図の比率を優先し、股関節Pitchから膝まで128.3 mm、膝から足裏まで152.0 mmとした。足首は固定で、すねを傾けても足裏だけを水平にはできない。膝の側板外幅は47.2 mmで、三面図の約40.9 mmから片側約3.2 mm出る。ねじ頭はさらに外側に出る。
+[ROBOTIS OP3の左脚](https://github.com/ROBOTIS-GIT/ROBOTIS-OP3-Common/blob/master/op3_description/urdf/robotis_op3.structure.lleg.xacro)では股関節Pitchから膝まで110.15 mm、膝から足首Pitchまで110 mmで、その先に足首Rollがある。elfでは三面図の比率を優先し、股関節Pitchから膝まで128.3 mm、膝から足裏まで152.0 mmとした。直立時の足裏中心は膝中心の4 mm外側で、三面図より左右各約5 mm内側に寄せた。左右の足裏中心の間隔は約85 mm。足首は固定で、すねを傾けても足裏だけを水平にはできない。膝の側板外幅は47.2 mmで、三面図の約40.9 mmから片側約3.2 mm出る。ねじ頭はさらに外側に出る。
 
 ![直立時のすね上端の丸みと膝を45°曲げたときの外装の重なり](assets/knee-rim.png)
 

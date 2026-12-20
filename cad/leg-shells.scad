@@ -67,9 +67,9 @@ module thigh_shell(k) {
     }
 }
 module calf_shell(sole) {
-    x=9.5*650/684;
-    rows=[[-28,1,0,25,23],[-43,2,1,24,23],[-65,4,2,21,21],
-          [-97,6,1,17,17],[sole+24,x,0,14,15],[sole+17,x,0,14,15]];
+    x=4; // Sole centre relative to the knee axis, mm outboard.
+    rows=[[-28,1,0,25,23],[-43,2,1,24,23],[-65,3,2,21,21],
+          [-97,3.7,1,17,17],[sole+24,x,0,14,15],[sole+17,x,0,14,15]];
     difference() {
         skin(concat(rows,[[sole+12,x,-2,14,17],[sole+8,x,-5,14,20],
                           [sole+3,x,-6,14,21],[sole,x,-6,13,20]]));
