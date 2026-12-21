@@ -140,8 +140,8 @@ def horn_cap(name, x, z, sign):
     cylinder(name, [face - 2 * sign, 0, z], axis, 6.4, 3.5, op='join')
 
 
-def fork(name, x, z, depth, span, ear_radius, ear_half_width):
-    box(name, [x, 0, z - depth], [span, 12, 6], op='join')
+def fork(name, x, z, depth, span, ear_radius, ear_half_width, brace_offset=0):
+    box(name, [x + brace_offset, 0, z - depth], [span, 12, 6], op='join')
     offset = 7 / sqrt(2)
     for s in (-1, 1):
         horn_cap(name + ('CapPositive' if s > 0 else 'CapNegative'), x, z, s)
@@ -202,7 +202,7 @@ def legs():
                              (sole, foot, -5, 8, 12)])
         box(side + 'Shin', [x, 10, knee], [60, 48, 56], op='cut')
         cylinder(side + 'Shin', [x - 35, 0, knee], [1, 0, 0], 46.4, 70, op='cut')
-        fork(side + 'Shin', x, knee, 34, 43, 14, 9)
+        fork(side + 'Shin', x, knee, 34, 40, 14, 9, brace_offset=sign)
         command = commands_for(side + 'Shin')
         command('sketch.create', name=side + 'Sole', plane='XY', offset=sole)
         command('sketch.ellipse', center=[foot, -5], major=[foot, 6.5], minor_radius=7.5)
