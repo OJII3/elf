@@ -6,6 +6,14 @@
 
 ## 650 mm・膝直結
 
+### SolidCraft で開く
+
+[直立姿勢の下半身](cad/direct-knee.sc) は、OpenSCAD 版の `mount="original"` と同じ位置に左右の関節軸を置いたモデル。腰の前後と左右の太もも、すねは、楕円の断面をつないだ中空の外装に変更した。膝の前は開いており、サーボとホーンが見える。
+
+SolidCraft のパラメーターで、ケースねじの通し穴径 `caseClearance` と座ぐり径 `caseCounterbore`、M3 の通し穴径 `m3Clearance` とホーン固定ねじの座ぐり径 `hornCounterbore` を変更できる。リポジトリのルートで `python3 -B scripts/solidcraft/build_lower_body.py` を実行すると、`solidcraft-cli` が Python 側の寸法から `cad/direct-knee.sc` を作り直す。SolidCraft で直接編集した内容は再生成前に別名で保存する。
+
+SolidCraft 版ではねじ類を省き、ストッパーと補強部を簡略化した。以下の接触角や姿勢の検討結果は OpenSCAD 版のもので、SolidCraft 版の可動範囲は未確認。
+
 ### 手動校正用のストッパー
 
 `cad/direct-knee.scad` の標準配置 `mount="original"` で、左右それぞれの直立を0°とする。下表は試作部品の接触角であり、通電時の指令限界ではない。
