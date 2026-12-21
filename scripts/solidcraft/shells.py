@@ -231,7 +231,7 @@ def legs():
         skin(side + 'Shin', [(knee + 15, x, 0, 23, 24),
                              (knee, x, 0, 23.1, 24),
                              (knee - 19, x + sign * 0.5, 2, 21.8, 22.1),
-                             (knee - 32, x + sign, 0.5, 22.5, 23.5),
+                             (knee - 38, x + sign * 1.6, 1.8, 20.4, 21),
                              (knee - 72, sign * 46 * scale, 2, 17.5, 19),
                              (sole + 28, sign * 49 * scale, 1, 14.5, 15.5),
                              (sole + 10, foot, -3, 13.5, 18),
