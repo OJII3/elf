@@ -129,6 +129,35 @@ def thigh_rim(name, x):
     cylinder(name, [x - 35, 0, 0], [1, 0, 0], 25.6, 70, op='cut')
 
 
+def shin_rim(name, x, z):
+    command = commands_for(name)
+    sketch = name + '_rim'
+    command('sketch.create', name=sketch, plane='XZ', offset=-35)
+    half = [(0, -19.6), (10, -19.2), (16.8, -18.1), (18.9, -16), (19.4, -10), (19.4, -6)]
+    points = [[x - u, -z - h] for u, h in reversed(half[1:])] + [[x + u, -z - h] for u, h in half]
+    command('sketch.spline.fit_point', points=points)
+    cap = [points[-1], [x + 19.4, -z - 20], [x - 19.4, -z - 20], points[0]]
+    for a, b in zip(cap, cap[1:]):
+        command('sketch.line', points=[a, b])
+    command('sketch.finish')
+    solid('extrude', name, None, 'cut', sketch=sketch, distance=70)
+    cylinder(name, [x - 16.8, 0, z], [1, 0, 0], 46.4, 33.6, op='cut')
+    cylinder(name, [x - 18.9, 0, z], [1, 0, 0], 39.6, 37.8, op='cut')
+    box(name, [x, 15, z], [38.8, 34, 57], op='cut')
+
+    sketch = name + '_crown'
+    command('sketch.create', name=sketch, plane='YZ', offset=x - 30)
+    command('sketch.arc.three_point', start=[-13, z], through=[0, z + 13], end=[13, z])
+    back = [[y, z + h] for y, h in [(13, 0), (12, -6), (9, -14), (9, -22),
+                                      (12, -28), (18, -30), (32, -31)]]
+    command('sketch.spline.fit_point', points=back)
+    points = [back[-1], [32, z + 20], [-32, z + 20], [-32, z], [-13, z]]
+    for a, b in zip(points, points[1:]):
+        command('sketch.line', points=[a, b])
+    command('sketch.finish')
+    solid('extrude', name, None, 'cut', sketch=sketch, distance=60)
+
+
 def horn_cap(name, x, z, sign):
     # The lip lands outside the four screw heads. The pilot fits the central bore.
     command = commands_for(name)
@@ -140,17 +169,22 @@ def horn_cap(name, x, z, sign):
     cylinder(name, [face - 2 * sign, 0, z], axis, 6.4, 3.5, op='join')
 
 
-def fork(name, x, z, depth, span, ear_radius, ear_half_width, brace_offset=0):
-    box(name, [x + brace_offset, 0, z - depth], [span, 12, 6], op='join')
-    offset = 7 / sqrt(2)
+def hip_fork(name, x, z, depth, span, ear_half_width):
+    box(name, [x, 0, z - depth], [span, 12, 6], op='join')
     for s in (-1, 1):
-        horn_cap(name + ('CapPositive' if s > 0 else 'CapNegative'), x, z, s)
         axis = [s, 0, 0]
         root_z = z - depth + ear_half_width
         cylinder(name, [x + s * 19.4, 0, root_z], axis, 2 * ear_half_width, 4.2, op='join')
         box(name, [x + s * 21.5, 0, (z + root_z) / 2],
             [4.2, 2 * ear_half_width, z - root_z], op='join')
-        cylinder(name, [x + s * 19.4, 0, z], axis, 2 * ear_radius, 4.2, op='join')
+
+
+def horn_mounts(name, x, z, radius):
+    offset = 7 / sqrt(2)
+    for s in (-1, 1):
+        horn_cap(name + ('CapPositive' if s > 0 else 'CapNegative'), x, z, s)
+        axis = [s, 0, 0]
+        cylinder(name, [x + s * 19.4, 0, z], axis, 2 * radius, 4.2, op='join')
         cylinder(name, [x + s * 19, 0, z], axis, 6.6, 6, op='cut')
         for y in (-offset, offset):
             for dz in (-offset, offset):
@@ -184,7 +218,8 @@ def legs():
         thigh_rim(thigh, hip)
         box(thigh, [x, 9, knee], [60, 48, 23], op='cut')
         cylinder(thigh, [x - 30, 0, knee], [1, 0, 0], 30.6, 60, op='cut')
-        fork(thigh, hip, 0, 44, 59, 11, 7.5)
+        hip_fork(thigh, hip, 0, 44, 59, 7.5)
+        horn_mounts(thigh, hip, 0, 11)
         knee_seat(thigh, x, knee, sign)
         hip_fairing(side.lower() + '_pitch_bracket', hip)
         joint_shield(thigh, x, knee, 33, 22, 18.5, -1.46, 0.45)
@@ -193,17 +228,17 @@ def legs():
             cylinder(thigh, [x + s * 16.5, 0, knee], [s, 0, 0], 38, 2, op='join')
             cylinder(thigh, [x + s * 16, 0, knee], [s, 0, 0], 22, 3, op='cut')
         foot = sign * 50 * scale
-        skin(side + 'Shin', [(knee - 5, x, 0, 17, 18),
-                             (knee - 19, x + sign * 0.5, 0, 21, 21.5),
+        skin(side + 'Shin', [(knee + 15, x, 0, 23, 24),
+                             (knee, x, 0, 23.1, 24),
+                             (knee - 19, x + sign * 0.5, 1, 22.6, 22.9),
                              (knee - 32, x + sign, 0.5, 22.5, 23.5),
                              (knee - 72, sign * 46 * scale, 2, 17.5, 19),
                              (sole + 28, sign * 49 * scale, 1, 14.5, 15.5),
                              (sole + 10, foot, -3, 13.5, 18),
                              (sole + 4, foot, -5, 12, 17),
                              (sole, foot, -5, 8, 12)])
-        box(side + 'Shin', [x, 10, knee], [60, 48, 56], op='cut')
-        cylinder(side + 'Shin', [x - 35, 0, knee], [1, 0, 0], 46.4, 70, op='cut')
-        fork(side + 'Shin', x, knee, 34, 40, 14, 9, brace_offset=sign)
+        shin_rim(side + 'Shin', x, knee)
+        horn_mounts(side + 'Shin', x, knee, 11)
         command = commands_for(side + 'Shin')
         command('sketch.create', name=side + 'Sole', plane='XY', offset=sole)
         command('sketch.ellipse', center=[foot, -5], major=[foot, 6.5], minor_radius=7.5)
