@@ -193,7 +193,8 @@ def legs():
             cylinder(thigh, [x + s * 16.5, 0, knee], [s, 0, 0], 38, 2, op='join')
             cylinder(thigh, [x + s * 16, 0, knee], [s, 0, 0], 22, 3, op='cut')
         foot = sign * 50 * scale
-        skin(side + 'Shin', [(knee - 1.5, x, 0, 23.5, 25.8),
+        skin(side + 'Shin', [(knee - 5, x, 0, 17, 18),
+                             (knee - 19, x + sign * 0.5, 0, 21, 21.5),
                              (knee - 32, x + sign, 0.5, 22.5, 23.5),
                              (knee - 72, sign * 46 * scale, 2, 17.5, 19),
                              (sole + 28, sign * 49 * scale, 1, 14.5, 15.5),
