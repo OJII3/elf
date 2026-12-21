@@ -1,14 +1,31 @@
 from pathlib import Path
 
 from joints import joints
-from model import build, command
+from model import build
 from pelvis import pelvis
 from shells import legs, waist
+
+
+def assembly_order():
+    yield 'Pelvis', ['pelvic_frame', 'pelvic_cap', 'rear_brace']
+    for side, axis in [('Left', 'positive_x'), ('Right', 'negative_x')]:
+        yield side + ' Yaw', [f'yaw_{part}_{axis}' for part in (
+            'bearing', 'servo', 'connector', 'lower_cover', 'rear_shaft', 'horn')]
+        yield side + ' Roll', [f'roll_{part}_{axis}' for part in (
+            'carrier', 'servo', 'shaft', 'idler_horn', 'drive_horn')]
+        for joint, link in [('Pitch', 'Thigh'), ('Knee', 'Shin')]:
+            prefix = f'{side.lower()}_{joint.lower()}_'
+            parts = ['servo', 'horn_idle', 'horn_drive']
+            if joint == 'Pitch':
+                parts.insert(0, 'bracket')
+            yield f'{side} {joint}', [prefix + part for part in parts]
+            yield f'{side} {link}', [side + link + suffix for suffix in ('', 'CapPositive', 'CapNegative')]
+    yield 'Waist', ['WaistFront', 'WaistBack']
+
 
 if __name__ == '__main__':
     pelvis()
     joints()
     legs()
     waist()
-    command('browser.visibility', folder='sketches', visible=False)
-    build(Path(__file__).resolve().parents[2] / 'cad' / 'direct-knee.sc')
+    build(Path(__file__).resolve().parents[2] / 'cad' / 'direct-knee.sc', assembly_order())

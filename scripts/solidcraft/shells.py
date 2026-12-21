@@ -1,12 +1,13 @@
 from math import cos, pi, sin, sqrt
 
-from model import box, command, cylinder, solid
+from model import box, commands_for, cylinder, solid
 
 SKIN = '#ffeadf'
 WALL = 2.4
 
 
 def skin(name, rows, waist_side=None):
+    command = commands_for(name)
     sections = []
     for i, (z, x, y, rx, ry) in enumerate(rows):
         sketch = f'{name}_section_{i}'
@@ -34,6 +35,7 @@ def skin(name, rows, waist_side=None):
 
 def joint_shield(body, x, z, width, outer, inner, start, end, section='shield'):
     # A concentric shield follows the upstream link, inside the moving fork.
+    command = commands_for(body)
     sketch = body + '_' + section
     command('sketch.create', name=sketch, plane='YZ', offset=x - width / 2)
 
@@ -51,6 +53,7 @@ def joint_shield(body, x, z, width, outer, inner, start, end, section='shield'):
 def hip_fairing(bracket, hip):
     # Each meridian runs from the waist under the pitch axis. Shorter side
     # meridians clear the fork and soften the transition into the thigh.
+    command = commands_for(bracket)
     sections = []
     for i, u in enumerate((-1, -0.65, 0, 0.65, 1)):
         sketch = f'{bracket}_meridian_{i}'
@@ -74,6 +77,7 @@ def hip_fairing(bracket, hip):
 
 def hip_openings(name):
     # Narrow at the inseam, wider on the outside for abduction.
+    command = commands_for(name)
     command('sketch.create', name='LegOpenings', plane='XZ', offset=-65)
     for s in (-1, 1):
         arch = [(1.8, -23), (1.6, 0), (4, 16), (16, 30),
@@ -113,6 +117,7 @@ def waist():
 
 def thigh_rim(name, x):
     # Keep the cheeks outside the 48 mm bracket while the middle sweeps past it.
+    command = commands_for(name)
     sketch = name + '_saddle'
     command('sketch.create', name=sketch, plane='XZ', offset=-45)
     half = [(0, 31.7), (12, 31), (19, 29.8), (24, 22), (25, 13), (25, -5)]
@@ -126,6 +131,7 @@ def thigh_rim(name, x):
 
 def horn_cap(name, x, z, sign):
     # The lip lands outside the four screw heads. The pilot fits the central bore.
+    command = commands_for(name)
     axis = [sign, 0, 0]
     face = x + sign * 23.6
     cylinder(name, [face, 0, z], axis, 24, 2.5, SKIN)
@@ -197,6 +203,7 @@ def legs():
         box(side + 'Shin', [x, 10, knee], [60, 48, 56], op='cut')
         cylinder(side + 'Shin', [x - 35, 0, knee], [1, 0, 0], 46.4, 70, op='cut')
         fork(side + 'Shin', x, knee, 34, 43, 14, 9)
+        command = commands_for(side + 'Shin')
         command('sketch.create', name=side + 'Sole', plane='XY', offset=sole)
         command('sketch.ellipse', center=[foot, -5], major=[foot, 6.5], minor_radius=7.5)
         command('sketch.finish')
