@@ -138,6 +138,6 @@ if __name__ == '__main__':
     ]:
         hits = sweep(parts, group, pivot, axis, angles)
         print(label, hits)
-        if any(label != 'knee' or angle < 95 for angle in hits.values()):
+        if hits:
             raise RuntimeError(f'{label}: {hits}')
     check_sitting_path(parts)

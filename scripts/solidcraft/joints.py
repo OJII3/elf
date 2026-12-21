@@ -26,7 +26,7 @@ def joints():
             )
 
         bracket = "pitch_bracket"
-        block(bracket, [-19, -29, 12.65], [19, 38.5, 15.7], "#ffeadf")
+        block(bracket, [-19, -21, 12.65], [19, 38.5, 15.7], "#ffeadf")
         for low, high in (
             ([-19, 35.5, -13.8], [19.9, 38.5, 15.7]),
             ([-19, 30, -13.8], [-16.2, 36, 15.7]),
