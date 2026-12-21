@@ -133,7 +133,7 @@ def shin_rim(name, x, z):
     command = commands_for(name)
     sketch = name + '_rim'
     command('sketch.create', name=sketch, plane='XZ', offset=-35)
-    half = [(0, -19.6), (10, -19.2), (16.8, -18.1), (18.9, -16), (19.4, -10), (19.4, -6)]
+    half = [(0, -16.8), (10, -16.4), (16.8, -15.6), (18.9, -14), (19.4, -10), (19.4, -6)]
     points = [[x - u, -z - h] for u, h in reversed(half[1:])] + [[x + u, -z - h] for u, h in half]
     command('sketch.spline.fit_point', points=points)
     cap = [points[-1], [x + 19.4, -z - 20], [x - 19.4, -z - 20], points[0]]
@@ -141,7 +141,7 @@ def shin_rim(name, x, z):
         command('sketch.line', points=[a, b])
     command('sketch.finish')
     solid('extrude', name, None, 'cut', sketch=sketch, distance=70)
-    cylinder(name, [x - 16.8, 0, z], [1, 0, 0], 46.4, 33.6, op='cut')
+    cylinder(name, [x - 16.8, 0, z], [1, 0, 0], 40.8, 33.6, op='cut')
     cylinder(name, [x - 18.9, 0, z], [1, 0, 0], 39.6, 37.8, op='cut')
     box(name, [x, 15, z], [38.8, 34, 57], op='cut')
 
@@ -222,7 +222,7 @@ def legs():
         horn_mounts(thigh, hip, 0, 11)
         knee_seat(thigh, x, knee, sign)
         hip_fairing(side.lower() + '_pitch_bracket', hip)
-        joint_shield(thigh, x, knee, 33, 22, 18.5, -1.46, 0.45)
+        joint_shield(thigh, x, knee, 33, 19.2, 16.8, -1.46, 0.45)
         for s in (-1, 1):
             # Recess the inner cheek behind the rotating ear, leaving the horn clear.
             cylinder(thigh, [x + s * 16.5, 0, knee], [s, 0, 0], 38, 2, op='join')
@@ -230,7 +230,7 @@ def legs():
         foot = sign * 50 * scale
         skin(side + 'Shin', [(knee + 15, x, 0, 23, 24),
                              (knee, x, 0, 23.1, 24),
-                             (knee - 19, x + sign * 0.5, 1, 22.6, 22.9),
+                             (knee - 19, x + sign * 0.5, 2, 21.8, 22.1),
                              (knee - 32, x + sign, 0.5, 22.5, 23.5),
                              (knee - 72, sign * 46 * scale, 2, 17.5, 19),
                              (sole + 28, sign * 49 * scale, 1, 14.5, 15.5),
