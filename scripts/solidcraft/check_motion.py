@@ -1,7 +1,7 @@
 # /// script
 # dependencies = ["numpy", "python-fcl"]
 # ///
-"""Screen the neutral assembly mesh for collisions during single-axis motion."""
+"""Check the complete assembly in the seated pose and along sampled motion paths."""
 import json
 from itertools import product
 from math import cos, radians, sin
@@ -17,19 +17,30 @@ DESIGN = Path(__file__).resolve().parents[2] / 'cad' / 'direct-knee.sc'
 SCALE = 650 / 684
 
 
-def check_seated():
-    commands = [dict(command='solid.remove', params=dict(bodies=['HipApron']))]
+def leg_groups(side):
+    prefix = side.lower() + '_'
+    shin = {side + 'Shin', side + 'ShinCapPositive', side + 'ShinCapNegative',
+            prefix + 'knee_horn_idle', prefix + 'knee_horn_drive'}
+    thigh = {side + 'Thigh', side + 'ThighCapPositive', side + 'ThighCapNegative',
+             prefix + 'knee_servo', prefix + 'pitch_horn_idle', prefix + 'pitch_horn_drive'}
+    return shin, thigh
+
+
+def seated_pose(degrees=90):
+    commands = []
     for side, sign in [('Left', 1), ('Right', -1)]:
-        prefix = side.lower() + '_'
-        shin = [side + 'Shin', prefix + 'knee_horn_idle', prefix + 'knee_horn_drive']
-        leg = shin + [side + 'Thigh', prefix + 'knee_servo',
-                      prefix + 'pitch_horn_idle', prefix + 'pitch_horn_drive']
+        shin, thigh = leg_groups(side)
         for bodies, pivot, angle in [
-            (shin, [sign * 40.5 * SCALE, 0, -135 * SCALE], '90 deg'),
-            (leg, [sign * 36 * SCALE, 0, 0], '-90 deg'),
+            (shin, [sign * 40.5 * SCALE, 0, -135 * SCALE], f'{degrees} deg'),
+            (shin | thigh, [sign * 36 * SCALE, 0, 0], f'-{degrees} deg'),
         ]:
             commands.append(dict(command='solid.move', params=dict(
-                bodies=bodies, axis=[1, 0, 0], origin=pivot, angle=angle)))
+                bodies=sorted(bodies), axis=[1, 0, 0], origin=pivot, angle=angle)))
+    return commands
+
+
+def check_seated():
+    commands = seated_pose()
     commands.append(dict(command='inspect.interference', params={}))
     result = subprocess.run(['solidcraft-cli', 'run', '-', '--in', DESIGN, '--results'],
                             input=json.dumps(dict(commands=commands)), text=True,
@@ -53,6 +64,28 @@ def meshes():
         mesh.addSubModel(np.array(body['positions']), np.array(triangles))
         mesh.endModel()
         yield body['name'], fcl.CollisionObject(mesh)
+
+
+def check_sitting_path(parts):
+    shins, thighs = map(set.union, leg_groups('Left'), leg_groups('Right'))
+    fixed = parts.keys() - shins - thighs
+    # Equal, opposite rotations leave both shins upright. Single-axis sweeps
+    # already cover thigh vs pelvis and each shin vs its own thigh.
+    pairs = list(product(shins, fixed | thighs))
+    for angle in range(1, 91):
+        c, s = cos(radians(angle)), sin(radians(angle))
+        hip = fcl.Transform(np.array([[1., 0, 0], [0, c, s], [0, -s, c]]), np.zeros(3))
+        shift = fcl.Transform(np.array([0., -135 * SCALE * s, 135 * SCALE * (1 - c)]))
+        for name in thighs:
+            parts[name].setTransform(hip)
+        for name in shins:
+            parts[name].setTransform(shift)
+        for a, b in pairs:
+            if 'knee_horn' in a and b == a.split('_horn')[0] + '_servo':
+                continue
+            if fcl.collide(parts[a], parts[b], fcl.CollisionRequest(), fcl.CollisionResult()):
+                raise RuntimeError(f'Sitting at {angle}°: {a} touches {b}')
+    print('Sitting path: no mesh contact at 1° intervals')
 
 
 def sweep(parts, moving, origin, axis, angles):
@@ -88,10 +121,9 @@ def sweep(parts, moving, origin, axis, angles):
 if __name__ == '__main__':
     check_seated()
     parts = dict(meshes())
-    del parts['HipApron']
     hip = 36 * SCALE
-    knee = {'LeftShin', 'left_knee_horn_drive', 'left_knee_horn_idle'}
-    pitch = knee | {'LeftThigh', 'left_knee_servo', 'left_pitch_horn_drive', 'left_pitch_horn_idle'}
+    knee, thigh = leg_groups('Left')
+    pitch = knee | thigh
     roll = pitch | {'left_pitch_servo', 'left_pitch_bracket', 'roll_drive_horn_positive_x',
                     'roll_idler_horn_positive_x'}
     yaw = roll | {'roll_shaft_positive_x', 'roll_servo_positive_x', 'roll_carrier_positive_x',
@@ -104,4 +136,8 @@ if __name__ == '__main__':
         ('yaw', yaw, [29, 6, 82.5], 2, range(1, 31)),
         ('yaw inward', yaw, [29, 6, 82.5], 2, range(-1, -31, -1)),
     ]:
-        print(label, sweep(parts, group, pivot, axis, angles))
+        hits = sweep(parts, group, pivot, axis, angles)
+        print(label, hits)
+        if any(label != 'knee' or angle < 95 for angle in hits.values()):
+            raise RuntimeError(f'{label}: {hits}')
+    check_sitting_path(parts)

@@ -32,14 +32,33 @@ def skin(name, rows, waist_side=None):
     solid('loft', name, SKIN, 'new', sections=sections)
 
 
-def apron():
-    # The standing cover must come off before either leg is raised.
-    skin('HipApron', [(35.8, 0, 0, 68, 44), (6, 0, 0, 69, 40),
-                      (-32, 0, 0, 67, 35)], -1)
-    for x in (-63.5, 63.5):
-        for name, bottom, pocket in [('WaistFront', 36, 35), ('HipApron', 30.8, 33.7)]:
-            cylinder(name, [x, -9, bottom], [0, 0, 1], 8, 5, op='join')
-            cylinder(name, [x, -9, pocket], [0, 0, 1], 4.2, 3.1, op='cut')
+def joint_shield(body, x, z, width, outer, inner, start, end):
+    # A concentric shield follows the upstream link, inside the moving fork.
+    sketch = body + '_shield'
+    command('sketch.create', name=sketch, plane='YZ', offset=x - width / 2)
+
+    def point(radius, angle):
+        return [-radius * cos(angle), z + radius * sin(angle)]
+
+    for r, a, b, other in [(outer, start, end, inner), (inner, end, start, outer)]:
+        command('sketch.arc.three_point', start=point(r, a), end=point(r, b),
+                through=point(r, (a + b) / 2))
+        command('sketch.line', points=[point(r, b), point(other, b)])
+    command('sketch.finish')
+    solid('extrude', body, None, 'join', sketch=sketch, distance=width)
+
+
+def hip_openings(name):
+    # Narrow at the inseam, wider on the outside for abduction.
+    command('sketch.create', name='LegOpenings', plane='XZ', offset=-65)
+    for s in (-1, 1):
+        arch = [(1.8, -23), (1.6, 0), (4, 16), (16, 30),
+                (35, 36), (55, 35), (78, 25)]
+        points = [[s * x, -z] for x, z in arch]
+        command('sketch.spline.fit_point', points=points)
+        command('sketch.line', points=[points[-1], [78 * s, 23], points[0]])
+    command('sketch.finish')
+    solid('extrude', name, None, 'cut', sketch='LegOpenings', distance=65)
 
 
 def waist():
@@ -47,12 +66,14 @@ def waist():
         rows = [(123.7, 0, 0, 56, 42 if s < 0 else 34),
                 (92.5, 0, 0, 56, 43),
                 (72, 0, 0, 64, 50 if s < 0 else 48),
-                (36, 0, 0, 68, 44 if s < 0 else 51)]
-        if s > 0:
-            rows.extend([(9, 0, 0, 69, 53), (-11, 0, 0, 68, 52)])
+                (36, 0, 0, 68, 44 if s < 0 else 51),
+                (9, 0, 0, 69, 36 if s < 0 else 53),
+                (-6 if s < 0 else -16, 0, 0, 66, 32 if s < 0 else 52)]
         skin(name, rows, s)
-        if s > 0:
-            box(name, [0, -9, 5], [160, 104, 64], op='cut')
+        if s < 0:
+            hip_openings(name)
+        else:
+            cylinder(name, [-80, 6, 2], [1, 0, 0], 87, 160, op='cut')
             cylinder(name, [0, 43, 10], [0, 1, 0], 12, 9, op='join')
             cylinder(name, [0, 42, 10], [0, 1, 0], 3.4, 24, op='cut')
             cylinder(name, [0, 49, 10], [0, 1, 0], 6.6, 18, op='cut')
@@ -64,13 +85,23 @@ def waist():
         box(name, [0, 17 if s > 0 else -30, 122.2], [24, 33 if s > 0 else 23, 3], op='join')
         for x in (-6.5, 6.5):
             cylinder(name, [x, 6 if s > 0 else -24, 120], [0, 0, 1], 3.4, 5, op='cut')
-    apron()
+
+
+def horn_cap(name, x, z, sign):
+    # The lip lands outside the four screw heads. The pilot fits the central bore.
+    axis = [sign, 0, 0]
+    face = x + sign * 23.6
+    cylinder(name, [face, 0, z], axis, 24, 2.5, SKIN)
+    command('solid.fillet', body=name, radius=1.4, edges=[[face + sign * 2.5, 12, z]])
+    cylinder(name, [face - sign, 0, z], axis, 20.8, 2, op='cut')
+    cylinder(name, [face - 2 * sign, 0, z], axis, 6.4, 3.5, op='join')
 
 
 def fork(name, x, z, depth, span):
     box(name, [x, 0, z - depth], [span, 12, 6], op='join')
     offset = 7 / sqrt(2)
     for s in (-1, 1):
+        horn_cap(name + ('CapPositive' if s > 0 else 'CapNegative'), x, z, s)
         axis = [s, 0, 0]
         box(name, [x + s * 21.5, 0, z - depth / 2], [4.2, 15, depth], op='join')
         cylinder(name, [x + s * 19.4, 0, z], axis, 22, 4.2, op='join')
@@ -103,11 +134,14 @@ def legs():
         skin(thigh, [(-15, hip, 0, 31.3, 33), (-40, hip + sign, 0, 31, 32.5),
                      (-82, hip + 2.5 * sign, 0, 26.8, 28.5),
                      (knee + 24, x, 0, 24.5, 25), (knee + 1, x, 0, 23, 23.5)])
-        box(thigh, [hip, -23, -15], [66, 46, 38], op='cut')
-        box(thigh, [hip, 23, -15], [66, 46, 27], op='cut')
-        box(thigh, [x, 11, knee], [60, 48, 38], op='cut')
+        cylinder(thigh, [hip, -46, 0], [0, 1, 0], 69, 92, op='cut')
+        box(thigh, [x, 9, knee], [60, 48, 38], op='cut')
         fork(thigh, hip, 0, 40, 59)
         knee_seat(thigh, x, knee, sign)
+        bracket = side.lower() + '_pitch_bracket'
+        joint_shield(bracket, hip, 0, 36, 28, 25, -1.03, 0.55)
+        box(bracket, [hip, -27, 21], [34, 3, 16], op='join')
+        joint_shield(thigh, x, knee, 30, 22, 18.5, -1.3, 0.45)
         foot = sign * 50 * scale
         skin(side + 'Shin', [(knee - 1, x, 0, 23, 23.5),
                              (knee - 32, x + sign, 0.5, 22.5, 23.5),
@@ -117,7 +151,7 @@ def legs():
                              (sole + 4, foot, -5, 12, 17),
                              (sole, foot, -5, 8, 12)])
         box(side + 'Shin', [x, 10, knee], [60, 48, 54], op='cut')
-        cylinder(side + 'Shin', [x - 35, 0, knee], [1, 0, 0], 34, 70, op='cut')
+        cylinder(side + 'Shin', [x - 35, 0, knee], [1, 0, 0], 49, 70, op='cut')
         fork(side + 'Shin', x, knee, 34, 43)
         command('sketch.create', name=side + 'Sole', plane='XY', offset=sole)
         command('sketch.ellipse', center=[foot, -5], major=[foot, 6.5], minor_radius=7.5)
