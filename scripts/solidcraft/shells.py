@@ -45,48 +45,6 @@ def skin(name, rows, waist_side=None, side_walls=()):
     solid('loft', name, SKIN, 'new', sections=sections)
 
 
-def joint_shield(body, x, z, width, outer, inner, start, end, section='shield'):
-    # A concentric shield follows the upstream link, inside the moving fork.
-    command = commands_for(body)
-    sketch = body + '_' + section
-    command('sketch.create', name=sketch, plane='YZ', offset=x - width / 2)
-
-    def point(radius, angle):
-        return [-radius * cos(angle), z + radius * sin(angle)]
-
-    for r, a, b, other in [(outer, start, end, inner), (inner, end, start, outer)]:
-        command('sketch.arc.three_point', start=point(r, a), end=point(r, b),
-                through=point(r, (a + b) / 2))
-        command('sketch.line', points=[point(r, b), point(other, b)])
-    command('sketch.finish')
-    solid('extrude', body, None, 'join', sketch=sketch, distance=width)
-
-
-def hip_fairing(bracket, hip):
-    # Each meridian runs from the waist under the pitch axis. Shorter side
-    # meridians clear the fork and soften the transition into the thigh.
-    command = commands_for(bracket)
-    sections = []
-    for i, u in enumerate((-1, -0.65, 0, 0.65, 1)):
-        sketch = f'{bracket}_meridian_{i}'
-        command('sketch.create', name=sketch, plane='YZ', offset=hip + 18.5 * u)
-        w = u * u
-        outside = [(-29.3 + 5.8 * w, 34 - 6 * w), (-31.5 + 7.5 * w, 18 - 3 * w),
-                   (-32 + 9 * w, 0), (-31 + 10 * w, -17 + 4 * w),
-                   (-24 + 9 * w, -29 + 5 * w), (-10 + 4 * w, -34 + 4 * w)]
-        offsets = [(2.6, 0), (2.6, 0), (2.6, 0), (2.3, 1.2), (1.6, 2.1), (0.6, 2.6)]
-        inside = [[y + dy, z + dz] for (y, z), (dy, dz) in zip(outside, offsets)]
-        command('sketch.spline.fit_point', points=outside)
-        command('sketch.spline.fit_point', points=inside)
-        for end in (0, -1):
-            command('sketch.line', points=[outside[end], inside[end]])
-        command('sketch.finish')
-        sections.append({'sketch': sketch})
-    for s, section in [(-1, 'negative_cheek'), (1, 'positive_cheek')]:
-        joint_shield(bracket, hip + s * 17.5, 0, 2, 22.5, 11.5, -1.39, 0.7, section)
-    solid('loft', bracket, None, 'join', sections=sections)
-
-
 def hip_openings(name):
     # Narrow at the inseam, wider on the outside for abduction.
     command = commands_for(name)
@@ -105,9 +63,9 @@ def waist():
     for s, name in [(-1, 'WaistFront'), (1, 'WaistBack')]:
         rows = [(123.7, 0, 0, 56, 42 if s < 0 else 34),
                 (92.5, 0, 0, 56, 43),
-                (72, 0, 0, 64, 50 if s < 0 else 48),
-                (36, 0, 0, 68, 44 if s < 0 else 51),
-                (9, 0, 0, 69, 36 if s < 0 else 53),
+                (72, 0, 0, 63, 44 if s < 0 else 47),
+                (36, 0, 0, 66, 37 if s < 0 else 50),
+                (9, 0, 0, 67, 34 if s < 0 else 51),
                 (-6 if s < 0 else -16, 0, 0, 66, 32 if s < 0 else 52)]
         skin(name, rows, s)
         if s < 0:
@@ -130,14 +88,16 @@ def waist():
 def thigh_rim(name, x):
     # Keep the cheeks outside the 48 mm bracket while the middle sweeps past it.
     command = commands_for(name)
-    sketch = name + '_saddle'
-    command('sketch.create', name=sketch, plane='XZ', offset=-45)
-    half = [(0, 31.7), (12, 31), (19, 29.8), (24, 22), (25, 13), (25, -5)]
-    points = [[x - u, v] for u, v in reversed(half[1:])] + [[x + u, v] for u, v in half]
-    command('sketch.spline.fit_point', points=points)
-    command('sketch.line', points=[points[-1], points[0]])
-    command('sketch.finish')
-    solid('extrude', name, None, 'cut', sketch=sketch, distance=90)
+    front = [(0, 25.5), (11, 25), (19, 21), (24, 16), (25, 10), (25, -5)]
+    back = [(0, 31.7), (12, 31), (19, 29.8), (24, 22), (25, 13), (25, -5)]
+    for suffix, offset, half in [('FrontRim', -45, front), ('BackRim', 0, back)]:
+        sketch = name + suffix
+        command('sketch.create', name=sketch, plane='XZ', offset=offset)
+        points = [[x - u, v] for u, v in reversed(half[1:])] + [[x + u, v] for u, v in half]
+        command('sketch.spline.fit_point', points=points)
+        command('sketch.line', points=[points[-1], points[0]])
+        command('sketch.finish')
+        solid('extrude', name, None, 'cut', sketch=sketch, distance=45)
     cylinder(name, [x - 35, 0, 0], [1, 0, 0], 25.6, 70, op='cut')
 
 
@@ -280,7 +240,6 @@ def leg_shells():
         thigh = side + 'Thigh'
         thigh_shell(thigh, hip, x, knee, sign)
         thigh_rim(thigh, hip)
-        hip_fairing(side.lower() + '_pitch_bracket', hip)
         foot = sign * 50 * scale
         skin(side + 'Shin', [(knee + 21, x, 0, 23.8, 24.5),
                              (knee, x, 0, 24, 24.5),
