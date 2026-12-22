@@ -26,7 +26,7 @@ def skin(name, rows, waist_side=None, side_walls=()):
                 command('sketch.ellipse', center=[x, y], major=[x, y + ry - WALL],
                         minor_radius=rx - wall, axes=False)
             else:
-                fullness = max(0, 1 - abs(z - rows[1][0]) / 28) * 0.44
+                fullness = 0.38 * max(0, 1 - abs(z - rows[1][0]) / 76)**2
                 for s in (-1, 1):
                     points = []
                     for j in range(17):
@@ -155,7 +155,7 @@ def shin_rim(name, x, z):
     solid('extrude', name, None, 'cut', sketch=sketch, distance=70)
     cylinder(name, [x - 14, 0, z], [1, 0, 0], 38, 28, op='cut')
     cylinder(name, [x - 19.4, 0, z], [1, 0, 0], 36.4, 38.8, op='cut')
-    box(name, [x, 15, z], [38.8, 34, 57], op='cut')
+    box(name, [x, 15, z], [38.6, 34, 57], op='cut')
 
     sketch = name + '_crown'
     command('sketch.create', name=sketch, plane='YZ', offset=x - 30)
@@ -286,9 +286,9 @@ def legs():
         foot = sign * 50 * scale
         skin(side + 'Shin', [(knee + 15, x, 0, 23.8, 24.5),
                              (knee, x, 0, 24, 24.5),
-                             (knee - 19, x + sign * 0.5, 2, 21.2, 22.1),
-                             (knee - 38, x + sign * 1.6, 1.8, 20.4, 21),
-                             (knee - 72, sign * 46 * scale, 2, 17.5, 19),
+                             (knee - 19, x + sign * 0.45, 1.4, 21.5, 22.3),
+                             (knee - 38, x + sign * 1.4, 1.9, 20.5, 21.6),
+                             (knee - 72, x + sign * 4, 2, 17.85, 19),
                              (sole + 28, sign * 49 * scale, 1, 14.5, 15.5),
                              (sole + 10, foot, -3, 13.5, 18),
                              (sole + 4, foot, -5, 12, 17),
