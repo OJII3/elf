@@ -21,9 +21,21 @@ def skin(name, rows, waist_side=None, side_walls=()):
                     points.append([(rx - inset) * sin(a) * (1 + 0.32 * cos(a)**2),
                                    waist_side * (0.2 + (ry - inset) * cos(a) * (1 + 0.32 * sin(a)**2))])
                 command('sketch.spline.fit_point', points=points)
+            elif inset:
+                wall = side_walls[i] if i < len(side_walls) else WALL
+                command('sketch.ellipse', center=[x, y], major=[x, y + ry - WALL],
+                        minor_radius=rx - wall, axes=False)
             else:
-                command('sketch.ellipse', center=[x, y], major=[x, y + ry - inset],
-                        minor_radius=rx - (side_walls[i] if inset and i < len(side_walls) else inset), axes=False)
+                fullness = max(0, 1 - abs(z - rows[1][0]) / 28) * 0.44
+                for s in (-1, 1):
+                    points = []
+                    for j in range(17):
+                        a = pi * j / 16
+                        u, v = sin(a), cos(a)
+                        k = fullness if v > 0 else 0
+                        points.append([x + s * rx * u * (1 + k * v**2),
+                                       y - ry * v * (1 + k * u**2)])
+                    command('sketch.spline.fit_point', points=points)
         if waist_side:
             for sign in (-1, 1):
                 command('sketch.line', points=[[sign * rx, waist_side * 0.2],
@@ -147,11 +159,13 @@ def shin_rim(name, x, z):
 
     sketch = name + '_crown'
     command('sketch.create', name=sketch, plane='YZ', offset=x - 30)
-    command('sketch.arc.three_point', start=[-15, z], through=[0, z + 13], end=[13, z])
+    command('sketch.arc.three_point', start=[-13, z], through=[0, z + 13], end=[13, z])
+    front = [[y, z + h] for y, h in [(-32, -19), (-23, -14), (-17, -10), (-14, -6), (-13, 0)]]
+    command('sketch.spline.fit_point', points=front)
     back = [[y, z + h] for y, h in [(13, 0), (12, -6), (9, -14), (9, -22),
                                       (12, -28), (18, -30), (32, -31)]]
     command('sketch.spline.fit_point', points=back)
-    points = [back[-1], [32, z + 20], [-32, z + 20], [-32, z], [-15, z]]
+    points = [back[-1], [32, z + 20], [-32, z + 20], front[0]]
     for a, b in zip(points, points[1:]):
         command('sketch.line', points=[a, b])
     command('sketch.finish')
