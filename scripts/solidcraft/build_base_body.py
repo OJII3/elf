@@ -17,13 +17,14 @@ TORSO = [
     (341, 54.5, -37.7, 37), (355, 53.2, -33.9, 34.2),
     (364, 54.7, -32.6, 34.1), (377, 56.7, -32.2, 35.9),
     (392, 65.9, -34, 40.4), (410, 76.9, -37.1, 45.9),
-    (430, 84.3, -36, 40), (445, 86.2, -27, 26),
-    (454, 86, -10, 10),
+    (430, 84.3, -34, 37), (445, 86.2, -15, 16),
+    (454, 86, -11, 12), (464, 86.6, -9, 10),
 ]
 
 # row, inner and outer X, front and back Y
 LEG = [
-    (454, 1.5, 86 * .81, -32.8, 37), (470, 3.8, 70.4, -33.6, 36.4),
+    (445, 1.5, 69.5, -33, 37.5), (454, 1.5, 86 * .81, -32.8, 37),
+    (470, 3.8, 70.4, -33.6, 36.4),
     (490, 5.3, 70.3, -33.5, 35.1), (510, 8, 69.4, -32.3, 33.3),
     (535, 13, 67.4, -29.7, 30.4), (555, 15.8, 65.1, -26.9, 27.5),
     (568, 17.6, 63.1, -25, 25.1), (577, 19, 62.7, -23.7, 24.5),
@@ -37,8 +38,9 @@ LEG = [
 # Front and rear crests move away from the midline into the two thigh roots.
 HIP_CRESTS = {
     430: (24, -38.3, 47),
-    445: (33, -34.5, 40),
-    454: ((LEG[0][1] + LEG[0][2]) / 2, *LEG[0][3:]),
+    445: (34, -35, 40),
+    454: (35.58, -32.8, 37),
+    464: (36.5, -33.4, 36.7),
 }
 
 
@@ -91,17 +93,31 @@ def loft(name, rows, profiles):
 
 
 def build():
+    # First feature: split_body references the sketch by numeric feature ID.
+    yield command('sketch.create', name='HipSeam', plane='XZ')
+    half = [(0, 448), (4, 449.5), (8, 454), (24.5, 459.625),
+            (43, 461.5), (63.5, 459.625), (86, 454), (95, 451)]
+    seam = [(-x, h) for x, h in half[:0:-1]] + half
+    yield command('sketch.spline.fit_point', points=[
+        [x * .81 * SCALE, (h - 443) * SCALE] for x, h in seam])
+    yield command('sketch.finish')
     torso = [(h, -w * .81, w * .81, f, b) for h, w, f, b in TORSO]
     yield from loft('Torso', torso, {
         234: ('Neck', .55, .55), 268: ('Shoulders', .58, .65),
         299: ('Chest', .61, .59), 355: ('Waist', .55, .56),
         410: ('Pelvis', .55, .65), 430: ('Hip', .55, .58),
-        445: ('Seat', .58, .58), 454: ('Roots', .60, .58),
+        445: ('Seat', .58, .58), 454: ('Roots', .60, .58), 464: ('LowerTrim', .60, .58),
     })
     yield from loft('Leg', LEG, {
-        454: ('Root', .60, .58), 510: ('Mid', .57, .54), 577: ('Knee', .52, .60),
+        445: ('UpperTrim', .60, .58), 454: ('Root', .60, .58),
+        510: ('Mid', .57, .54), 577: ('Knee', .52, .60),
         615: ('Calf', .43, .59), 705: ('Ankle', .55, .55),
     })
+    for name in ['Torso', 'Leg']:
+        yield command('solid.split_body', body=name, sketch=1, curves=['s1'])
+    yield command('solid.remove', bodies=['Torso (1)', 'Leg'])
+    yield command('body.rename', body='Leg (1)', name='Leg')
+    yield command('browser.visibility', visible=False, items=['HipSeam'])
     yield command('solid.split_body', body='Leg', plane={
         'origin': [0, 0, (443 - 577) * SCALE], 'normal': [0, 0, 1]})
     yield command('body.rename', body='Leg', name='Thigh')
