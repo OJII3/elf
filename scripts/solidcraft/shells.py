@@ -133,7 +133,7 @@ def shin_rim(name, x, z):
     command = commands_for(name)
     sketch = name + '_rim'
     command('sketch.create', name=sketch, plane='XZ', offset=-35)
-    half = [(0, -15.5), (10, -14.4), (16.8, -12.4), (18.9, -11.5), (19.4, -9), (19.4, -6)]
+    half = [(0, -16), (9, -14), (15, -10.5), (18, -8), (19.4, -5)]
     points = [[x - u, -z - h] for u, h in reversed(half[1:])] + [[x + u, -z - h] for u, h in half]
     command('sketch.spline.fit_point', points=points)
     cap = [points[-1], [x + 19.4, -z - 20], [x - 19.4, -z - 20], points[0]]
@@ -141,7 +141,8 @@ def shin_rim(name, x, z):
         command('sketch.line', points=[a, b])
     command('sketch.finish')
     solid('extrude', name, None, 'cut', sketch=sketch, distance=70)
-    cylinder(name, [x - 18.9, 0, z], [1, 0, 0], 38, 37.8, op='cut')
+    cylinder(name, [x - 14, 0, z], [1, 0, 0], 38, 28, op='cut')
+    cylinder(name, [x - 19.4, 0, z], [1, 0, 0], 36.4, 38.8, op='cut')
     box(name, [x, 15, z], [38.8, 34, 57], op='cut')
 
     sketch = name + '_crown'
@@ -205,31 +206,28 @@ def thigh_shell(name, hip, x, knee, sign):
             (-76, hip + 2.5 * sign, 25.5, -25, 25, 0.2),
             (knee + 36, x, 21.8, -18.5, 18.5, 0.78),
             (knee + 24, x, 21, -16.5, 16.5, 0.9),
-            (knee + 15, x, 18.9, -15.6, 15.3, 0.95),
-            (knee + 6, x, 18.5, -15.2, 14.8, 0.97),
-            (knee, x, 18.4, -15.1, 14.4, 0.97),
-            (knee - 7, x, 18.4, -15, 14.3, 0.98),
-            (knee - 10.5, x, 18.2, -14.4, 14, 0.98),
-            (knee - 13.2, x, 16.8, -11, 10, 0.75),
-            (knee - 15.5, x, 12, -7, 5, 0.4),
-            (knee - 16.5, x, 7, -5, 4, 0.2)]
+            (knee + 15, x, 18.9, -16, 15.3, 0.95),
+            (knee + 6, x, 18.5, -17.5, 14.8, 0.97),
+            (knee, x, 18.4, -18.4, 14.4, 0.97),
+            (knee - 6, x, 18, -17.2, 14, 0.96),
+            (knee - 10.5, x, 16.7, -14.8, 13.4, 0.9),
+            (knee - 13.5, x, 13.5, -11.8, 10, 0.68),
+            (knee - 16, x, 9, -8, 6, 0.35),
+            (knee - 17.2, x, 5, -5, 4, 0.12)]
     for i, (z, cx, rx, front, back, shape) in enumerate(rows):
         sketch = f'{name}_section_{i}'
         command('sketch.create', name=sketch, plane='XY', offset=z)
         cy, ry = (front + back) / 2, (back - front) / 2
-        crown = 2.8 * max(0, 1 - ((z - knee) / 16)**2)**2
+        front_shape = min(shape, 0.5 + 0.4 * min(1, abs(z - knee) / 30))
         for inset in (0, WALL if z > knee + 24 else 3.8):
             for side in (-1, 1):
                 points = []
                 for j in range(17):
                     a = pi * j / 16
-                    curve = min(shape, 0.82) if j < 8 and not inset else shape
+                    curve = front_shape if j < 8 else shape
                     u = sin(a) / sqrt(1 - curve * cos(a)**2)
                     v = cos(a) / sqrt(1 - curve * sin(a)**2)
-                    y = cy - (ry - inset) * v
-                    if not inset and v > 0:
-                        y -= crown * (1 - u**2) * v**2
-                    points.append([cx + side * (rx - inset) * u, y])
+                    points.append([cx + side * (rx - inset) * u, cy - (ry - inset) * v])
                 command('sketch.spline.fit_point', points=points)
         command('sketch.finish')
         sections.append({'sketch': sketch})
