@@ -19,8 +19,7 @@ SCALE = 650 / 684
 
 def leg_groups(side):
     prefix = side.lower() + '_'
-    shin = {side + 'Shin', side + 'ShinCapPositive', side + 'ShinCapNegative',
-            prefix + 'knee_horn_idle', prefix + 'knee_horn_drive'}
+    shin = {side + 'Shin', prefix + 'knee_horn_idle', prefix + 'knee_horn_drive'}
     thigh = {side + 'Thigh', side + 'ThighCapPositive', side + 'ThighCapNegative',
              prefix + 'knee_servo', prefix + 'pitch_horn_idle', prefix + 'pitch_horn_drive'}
     return shin, thigh

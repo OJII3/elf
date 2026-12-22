@@ -158,16 +158,11 @@ def shin_rim(name, x, z):
     solid('extrude', name, None, 'cut', sketch=sketch, distance=60)
 
 
-def horn_cap(name, x, z, sign, recessed_heads):
+def hip_cap(name, x, z, sign):
     # The lip lands outside the four screw heads. The pilot fits the central bore.
     command = commands_for(name)
     axis = [sign, 0, 0]
     face = x + sign * 23.6
-    if recessed_heads:
-        cylinder(name, [face, 0, z], axis, 22, 0.8, SKIN)
-        command('solid.fillet', body=name, radius=0.6, edges=[[face + sign * 0.8, 11, z]])
-        cylinder(name, [face - 2 * sign, 0, z], axis, 6.4, 2.4, op='join')
-        return
     cylinder(name, [face, 0, z], axis, 24, 2.5, SKIN)
     command('solid.fillet', body=name, radius=1.4, edges=[[face + sign * 2.5, 12, z]])
     cylinder(name, [face - sign, 0, z], axis, 20.8, 2, op='cut')
@@ -188,7 +183,8 @@ def horn_mounts(name, x, z, *, recessed_heads=False):
     offset = 7 / sqrt(2)
     seat = 21.6 if recessed_heads else 22.6
     for s in (-1, 1):
-        horn_cap(name + ('CapPositive' if s > 0 else 'CapNegative'), x, z, s, recessed_heads)
+        if not recessed_heads:
+            hip_cap(name + ('CapPositive' if s > 0 else 'CapNegative'), x, z, s)
         axis = [s, 0, 0]
         cylinder(name, [x + s * 19.4, 0, z], axis, 22, 4.2, op='join')
         cylinder(name, [x + s * 19, 0, z], axis, 6.6, 6, op='cut')

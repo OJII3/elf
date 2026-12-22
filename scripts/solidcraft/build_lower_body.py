@@ -19,7 +19,8 @@ def assembly_order():
             if joint == 'Pitch':
                 parts.insert(0, 'bracket')
             yield f'{side} {joint}', [prefix + part for part in parts]
-            yield f'{side} {link}', [side + link + suffix for suffix in ('', 'CapPositive', 'CapNegative')]
+            suffixes = ('', 'CapPositive', 'CapNegative') if link == 'Thigh' else ('',)
+            yield f'{side} {link}', [side + link + suffix for suffix in suffixes]
     yield 'Waist', ['WaistFront', 'WaistBack']
 
 
