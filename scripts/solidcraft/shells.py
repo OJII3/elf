@@ -156,15 +156,15 @@ def shin_rim(name, x, z):
     solid('extrude', name, None, 'cut', sketch=sketch, distance=70)
     cylinder(name, [x - 14, 0, z], [1, 0, 0], 38, 28, op='cut')
     cylinder(name, [x - 19.4, 0, z], [1, 0, 0], 36.4, 38.8, op='cut')
-    box(name, [x, 15, z], [38.6, 34, 45], op='cut')
+    box(name, [x, 15, z], [38.6, 34, 59], op='cut')
 
     sketch = name + '_crown'
     command('sketch.create', name=sketch, plane='YZ', offset=x - 30)
     command('sketch.arc.three_point', start=[-16, z + 4], through=[-1, z + 19], end=[14, z + 4])
     front = [[y, z + h] for y, h in [(-32, -19), (-23, -14), (-18, -8), (-16.5, -3), (-16, 4)]]
     command('sketch.spline.fit_point', points=front)
-    back = [[y, z + h] for y, h in [(14, 4), (14, -5), (14, -13), (15, -19),
-                                      (19, -22), (25, -23), (32, -24)]]
+    back = [[y, z + h] for y, h in [(14, 4), (14, -5), (12, -14), (12, -23),
+                                      (16, -28), (25, -30), (32, -31)]]
     command('sketch.spline.fit_point', points=back)
     points = [back[-1], [32, z + 24], [-32, z + 24], front[0]]
     for a, b in zip(points, points[1:]):
@@ -222,18 +222,18 @@ def thigh_front(height):
 def thigh_shell(name, hip, x, knee, sign):
     command = commands_for(name)
     sections = []
-    # Round the thigh, then flatten the sides around the rectangular servo.
-    rows = [(-3, hip, 29.5, thigh_front(-3 - knee), 30, 0),
-            (-22, hip, 31.3, thigh_front(-22 - knee), 33, 0),
-            (-40, hip + sign, 30.6, thigh_front(-40 - knee), 32, 0.08),
-            (-76, hip + 3.1 * sign, 25.4, thigh_front(-76 - knee), 24, 0.42),
-            (knee + 36, x - 0.45 * sign, 22.5, thigh_front(36), 19.9, 0.67),
-            (knee + 24, x, 20.3, thigh_front(24), 17.1, 0.85),
-            (knee + 15, x, 19.1, thigh_front(15), 15.7, 0.94),
-            (knee + 6, x, 18.5, thigh_front(6), 14.8, 0.97),
-            (knee, x, 18.4, thigh_front(0), 14.4, 0.97),
-            (knee - 6, x, 18, -19.8, 14, 0.96),
-            (knee - 10.5, x, 16.7, -16.3, 13.4, 0.9),
+    # Sampled from the 650 mm turnaround; taper inside the moving shin at the knee.
+    rows = [(-3, hip, 30, thigh_front(-3 - knee), 33, 0),
+            (-22, hip + sign * 0.9, 31.6, thigh_front(-22 - knee), 34.7, 0),
+            (-40, hip + sign * 1.55, 31.1, thigh_front(-40 - knee), 33.7, 0),
+            (-76, hip + sign * 3.25, 27.6, thigh_front(-76 - knee), 30.3, 0.05),
+            (knee + 36, x - 0.2 * sign, 25.2, thigh_front(36), 28.2, 0.1),
+            (knee + 24, x, 22.1, thigh_front(24), 26.5, 0.15),
+            (knee + 15, x, 19.2, thigh_front(15), 25.1, 0.25),
+            (knee + 6, x, 18.5, thigh_front(6), 23.7, 0.35),
+            (knee, x, 18.4, thigh_front(0), 22.6, 0.5),
+            (knee - 6, x, 18, -19.8, 20, 0.58),
+            (knee - 10.5, x, 16.7, -16.3, 16, 0.65),
             (knee - 13.5, x, 13.5, -11.8, 10, 0.68),
             (knee - 16, x, 9, -8, 6, 0.35),
             (knee - 17.2, x, 5, -5, 4, 0.12)]
@@ -255,11 +255,11 @@ def thigh_shell(name, hip, x, knee, sign):
         command('sketch.finish')
         sections.append({'sketch': sketch})
     solid('loft', name, SKIN, 'new', sections=sections)
-    box(name, [x, 0, knee + 12.4], [32.5, 25.3, 46], op='cut')
-    cylinder(name, [x - 24, 0, knee], [1, 0, 0], 22, 48, op='cut')
 
 
 def knee_seat(name, x, z, sign):
+    box(name, [x, 0, z + 12.4], [32.5, 25.3, 46], op='cut')
+    cylinder(name, [x - 24, 0, z], [1, 0, 0], 22, 48, op='cut')
     for s in (-1, 1):
         direction = s * sign
         axis = [direction, 0, 0]
@@ -270,7 +270,7 @@ def knee_seat(name, x, z, sign):
             cylinder(name, [x + direction * 18.4, y, height], axis, 4.5, 12, op='cut')
 
 
-def legs():
+def leg_shells():
     scale = 650 / 684
     knee = -135 * scale
     sole = -295 * scale
@@ -280,24 +280,32 @@ def legs():
         thigh = side + 'Thigh'
         thigh_shell(thigh, hip, x, knee, sign)
         thigh_rim(thigh, hip)
-        hip_fork(thigh, hip, 0, 44, hip + 1.25 * sign, 7.5)
-        horn_mounts(thigh, hip, 0, capped=True)
-        knee_seat(thigh, x, knee, sign)
         hip_fairing(side.lower() + '_pitch_bracket', hip)
         foot = sign * 50 * scale
         skin(side + 'Shin', [(knee + 21, x, 0, 23.8, 24.5),
                              (knee, x, 0, 24, 24.5),
-                             (knee - 19, x + sign * 0.45, 1.4, 21.5, 22.3),
-                             (knee - 38, x + sign * 1.4, 1.9, 20.5, 21.6),
-                             (knee - 72, x + sign * 4, 2, 17.85, 19),
-                             (sole + 28, sign * 49 * scale, 1, 14.5, 15.5),
+                             (knee - 19, x + sign * 0.8, 1.9, 21.4, 21.9),
+                             (knee - 38, x + sign * 3, 2.7, 19.5, 21),
+                             (knee - 72, sign * 44.6, 3, 17.2, 18.7),
+                             (knee - 100, sign * 45.8, 2.4, 15.6, 16.6),
+                             (sole + 28, sign * 46.8, 1.5, 14.3, 14.7),
                              (sole + 10, foot, -3, 13.5, 18),
                              (sole + 4, foot, -5, 12, 17),
                              (sole, foot, -5, 8, 12)], side_walls=(4.6, 4.8))
         shin_rim(side + 'Shin', x, knee)
-        horn_mounts(side + 'Shin', x, knee, capped=False)
         command = commands_for(side + 'Shin')
         command('sketch.create', name=side + 'Sole', plane='XY', offset=sole)
         command('sketch.ellipse', center=[foot, -5], major=[foot, 6.5], minor_radius=7.5)
         command('sketch.finish')
         solid('extrude', side + 'Shin', None, 'join', sketch=side + 'Sole', distance=2)
+
+
+def leg_mounts():
+    scale = 650 / 684
+    for sign, side in [(1, 'Left'), (-1, 'Right')]:
+        hip, x, knee = sign * 36 * scale, sign * 40.5 * scale, -135 * scale
+        thigh = side + 'Thigh'
+        hip_fork(thigh, hip, 0, 44, hip + 1.25 * sign, 7.5)
+        horn_mounts(thigh, hip, 0, capped=True)
+        knee_seat(thigh, x, knee, sign)
+        horn_mounts(side + 'Shin', x, knee, capped=False)

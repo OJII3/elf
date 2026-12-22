@@ -3,7 +3,7 @@ from pathlib import Path
 from joints import joints
 from model import build
 from pelvis import pelvis
-from shells import legs, waist
+from shells import leg_mounts, leg_shells, waist
 
 
 def assembly_order():
@@ -27,6 +27,7 @@ def assembly_order():
 if __name__ == '__main__':
     pelvis()
     joints()
-    legs()
+    leg_shells()
     waist()
+    leg_mounts()
     build(Path(__file__).resolve().parents[2] / 'cad' / 'direct-knee.sc', assembly_order())
