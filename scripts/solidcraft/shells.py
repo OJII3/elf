@@ -197,6 +197,22 @@ def horn_mounts(name, x, z, *, capped):
                     cylinder(name, [x + s * 22.6, y, z + dz], axis, 6.2, 2, op='cut')
 
 
+def knee_sides(name, x, z):
+    command = commands_for(name)
+    for s in (-1, 1):
+        sketch = name + ('Positive' if s > 0 else 'Negative') + 'KneeSide'
+        command('sketch.create', name=sketch, plane='YZ', offset=x + s * 17.5 - 1)
+        front = [-19.2 * cos(0.45), z + 19.2 * sin(0.45)]
+        bottom = [-19.2 * cos(1.46), z - 19.2 * sin(1.46)]
+        command('sketch.arc.three_point', start=front, through=[-19.2, z], end=bottom)
+        back = [bottom, [8, z - 14], [12.8, z - 10], [13.5, z], [13, z + 17]]
+        command('sketch.spline.fit_point', points=back)
+        command('sketch.line', points=[back[-1], [-13, z + 17], front])
+        command('sketch.finish')
+        solid('extrude', name, None, 'join', sketch=sketch, distance=2)
+        cylinder(name, [x + s * 16, 0, z], [s, 0, 0], 22, 3, op='cut')
+
+
 def knee_seat(name, x, z, sign):
     for s in (-1, 1):
         direction = s * sign
@@ -228,10 +244,7 @@ def legs():
         knee_seat(thigh, x, knee, sign)
         hip_fairing(side.lower() + '_pitch_bracket', hip)
         joint_shield(thigh, x, knee, 33, 19.2, 16.8, -1.46, 0.45)
-        for s in (-1, 1):
-            # Recess the inner cheek behind the rotating ear, leaving the horn clear.
-            cylinder(thigh, [x + s * 16.5, 0, knee], [s, 0, 0], 38, 2, op='join')
-            cylinder(thigh, [x + s * 16, 0, knee], [s, 0, 0], 22, 3, op='cut')
+        knee_sides(thigh, x, knee)
         foot = sign * 50 * scale
         skin(side + 'Shin', [(knee + 15, x, 0, 23.8, 24.5),
                              (knee, x, 0, 24, 24.5),
