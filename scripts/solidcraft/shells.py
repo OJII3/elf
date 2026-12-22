@@ -133,7 +133,7 @@ def shin_rim(name, x, z):
     command = commands_for(name)
     sketch = name + '_rim'
     command('sketch.create', name=sketch, plane='XZ', offset=-35)
-    half = [(0, -13), (10, -12.8), (16.8, -12.4), (18.9, -11.5), (19.4, -9), (19.4, -6)]
+    half = [(0, -15.5), (10, -14.4), (16.8, -12.4), (18.9, -11.5), (19.4, -9), (19.4, -6)]
     points = [[x - u, -z - h] for u, h in reversed(half[1:])] + [[x + u, -z - h] for u, h in half]
     command('sketch.spline.fit_point', points=points)
     cap = [points[-1], [x + 19.4, -z - 20], [x - 19.4, -z - 20], points[0]]
@@ -210,20 +210,26 @@ def thigh_shell(name, hip, x, knee, sign):
             (knee, x, 18.4, -15.1, 14.4, 0.97),
             (knee - 7, x, 18.4, -15, 14.3, 0.98),
             (knee - 10.5, x, 18.2, -14.4, 14, 0.98),
-            (knee - 13.2, x, 17.5, -11, 10, 0.9),
-            (knee - 14, x, 15, -5, 4, 0.6)]
+            (knee - 13.2, x, 16.8, -11, 10, 0.75),
+            (knee - 15.5, x, 12, -7, 5, 0.4),
+            (knee - 16.5, x, 7, -5, 4, 0.2)]
     for i, (z, cx, rx, front, back, shape) in enumerate(rows):
         sketch = f'{name}_section_{i}'
         command('sketch.create', name=sketch, plane='XY', offset=z)
         cy, ry = (front + back) / 2, (back - front) / 2
+        crown = 2.8 * max(0, 1 - ((z - knee) / 16)**2)**2
         for inset in (0, WALL if z > knee + 24 else 3.8):
             for side in (-1, 1):
                 points = []
                 for j in range(17):
                     a = pi * j / 16
-                    u = sin(a) / sqrt(1 - shape * cos(a)**2)
-                    v = cos(a) / sqrt(1 - shape * sin(a)**2)
-                    points.append([cx + side * (rx - inset) * u, cy - (ry - inset) * v])
+                    curve = min(shape, 0.82) if j < 8 and not inset else shape
+                    u = sin(a) / sqrt(1 - curve * cos(a)**2)
+                    v = cos(a) / sqrt(1 - curve * sin(a)**2)
+                    y = cy - (ry - inset) * v
+                    if not inset and v > 0:
+                        y -= crown * (1 - u**2) * v**2
+                    points.append([cx + side * (rx - inset) * u, y])
                 command('sketch.spline.fit_point', points=points)
         command('sketch.finish')
         sections.append({'sketch': sketch})
