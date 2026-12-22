@@ -197,20 +197,28 @@ def horn_mounts(name, x, z, *, capped):
                     cylinder(name, [x + s * 22.6, y, z + dz], axis, 6.2, 2, op='cut')
 
 
+def thigh_front(height):
+    # Side view in character-base-turnaround.svg: M23 578 Q40 485 30 433.
+    scale = 650 / 684
+    t = (186 - sqrt(186**2 - 164 * height / scale)) / 82
+    return -scale * (23 + 34 * t - 27 * t**2)
+
+
 def thigh_shell(name, hip, x, knee, sign):
     command = commands_for(name)
     sections = []
     # Round the thigh, then flatten the sides around the rectangular servo.
-    rows = [(-3, hip, 29.5, -30, 30, 0), (-22, hip, 31.3, -33, 33, 0),
-            (-40, hip + sign, 31, -32.5, 32.5, 0),
-            (-76, hip + 2.5 * sign, 25.5, -25, 25, 0.2),
-            (knee + 36, x, 21.8, -18.5, 18.5, 0.78),
-            (knee + 24, x, 21, -16.5, 16.5, 0.9),
-            (knee + 15, x, 18.9, -16, 15.3, 0.95),
-            (knee + 6, x, 18.5, -17.5, 14.8, 0.97),
-            (knee, x, 18.4, -18.4, 14.4, 0.97),
-            (knee - 6, x, 18, -17.2, 14, 0.96),
-            (knee - 10.5, x, 16.7, -14.8, 13.4, 0.9),
+    rows = [(-3, hip, 29.5, thigh_front(-3 - knee), 30, 0),
+            (-22, hip, 31.3, thigh_front(-22 - knee), 33, 0),
+            (-40, hip + sign, 31, thigh_front(-40 - knee), 32.5, 0),
+            (-76, hip + 2.5 * sign, 25.5, thigh_front(-76 - knee), 25, 0.2),
+            (knee + 36, x, 21.8, thigh_front(36), 18.5, 0.78),
+            (knee + 24, x, 21, thigh_front(24), 16.5, 0.9),
+            (knee + 15, x, 18.9, thigh_front(15), 15.3, 0.95),
+            (knee + 6, x, 18.5, thigh_front(6), 14.8, 0.97),
+            (knee, x, 18.4, thigh_front(0), 14.4, 0.97),
+            (knee - 6, x, 18, -19.8, 14, 0.96),
+            (knee - 10.5, x, 16.7, -16.3, 13.4, 0.9),
             (knee - 13.5, x, 13.5, -11.8, 10, 0.68),
             (knee - 16, x, 9, -8, 6, 0.35),
             (knee - 17.2, x, 5, -5, 4, 0.12)]
@@ -218,7 +226,7 @@ def thigh_shell(name, hip, x, knee, sign):
         sketch = f'{name}_section_{i}'
         command('sketch.create', name=sketch, plane='XY', offset=z)
         cy, ry = (front + back) / 2, (back - front) / 2
-        front_shape = min(shape, 0.5 + 0.4 * min(1, abs(z - knee) / 30))
+        front_shape = min(shape, 0.5 + 0.4 * max(0, knee - z) / 30)
         for inset in (0, WALL if z > knee + 24 else 3.8):
             for side in (-1, 1):
                 points = []
