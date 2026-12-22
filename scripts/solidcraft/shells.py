@@ -179,19 +179,19 @@ def hip_fork(name, x, z, depth, span, ear_half_width):
             [4.2, 2 * ear_half_width, z - root_z], op='join')
 
 
-def horn_mounts(name, x, z, *, recessed_heads=False):
+def horn_mounts(name, x, z, *, capped):
     offset = 7 / sqrt(2)
-    seat = 21.6 if recessed_heads else 22.6
     for s in (-1, 1):
-        if not recessed_heads:
+        if capped:
             hip_cap(name + ('CapPositive' if s > 0 else 'CapNegative'), x, z, s)
         axis = [s, 0, 0]
-        cylinder(name, [x + s * 19.4, 0, z], axis, 22, 4.2, op='join')
+        cylinder(name, [x + s * 19.4, 0, z], axis, 22, 4.2 if capped else WALL, op='join')
         cylinder(name, [x + s * 19, 0, z], axis, 6.6, 6, op='cut')
         for y in (-offset, offset):
             for dz in (-offset, offset):
                 cylinder(name, [x + s * 19, y, z + dz], axis, 3.4, 6, op='cut')
-                cylinder(name, [x + s * seat, y, z + dz], axis, 6.2, 24.6 - seat, op='cut')
+                if capped:
+                    cylinder(name, [x + s * 22.6, y, z + dz], axis, 6.2, 2, op='cut')
 
 
 def knee_seat(name, x, z, sign):
@@ -221,7 +221,7 @@ def legs():
         box(thigh, [x, 9, knee], [60, 48, 23], op='cut')
         cylinder(thigh, [x - 30, 0, knee], [1, 0, 0], 30.6, 60, op='cut')
         hip_fork(thigh, hip, 0, 44, 59, 7.5)
-        horn_mounts(thigh, hip, 0)
+        horn_mounts(thigh, hip, 0, capped=True)
         knee_seat(thigh, x, knee, sign)
         hip_fairing(side.lower() + '_pitch_bracket', hip)
         joint_shield(thigh, x, knee, 33, 19.2, 16.8, -1.46, 0.45)
@@ -230,9 +230,9 @@ def legs():
             cylinder(thigh, [x + s * 16.5, 0, knee], [s, 0, 0], 38, 2, op='join')
             cylinder(thigh, [x + s * 16, 0, knee], [s, 0, 0], 22, 3, op='cut')
         foot = sign * 50 * scale
-        skin(side + 'Shin', [(knee + 15, x, 0, 23, 24),
-                             (knee, x, 0, 23.1, 24),
-                             (knee - 19, x + sign * 0.5, 2, 21.8, 22.1),
+        skin(side + 'Shin', [(knee + 15, x, 0, 21.5, 24),
+                             (knee, x, 0, 21.6, 24),
+                             (knee - 19, x + sign * 0.5, 2, 21.2, 22.1),
                              (knee - 38, x + sign * 1.6, 1.8, 20.4, 21),
                              (knee - 72, sign * 46 * scale, 2, 17.5, 19),
                              (sole + 28, sign * 49 * scale, 1, 14.5, 15.5),
@@ -240,7 +240,7 @@ def legs():
                              (sole + 4, foot, -5, 12, 17),
                              (sole, foot, -5, 8, 12)])
         shin_rim(side + 'Shin', x, knee)
-        horn_mounts(side + 'Shin', x, knee, recessed_heads=True)
+        horn_mounts(side + 'Shin', x, knee, capped=False)
         command = commands_for(side + 'Shin')
         command('sketch.create', name=side + 'Sole', plane='XY', offset=sole)
         command('sketch.ellipse', center=[foot, -5], major=[foot, 6.5], minor_radius=7.5)

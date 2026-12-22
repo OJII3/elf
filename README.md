@@ -24,7 +24,7 @@
 
 SolidCraft のパラメーターで、ケースねじの通し穴径 `caseClearance` と座ぐり径 `caseCounterbore`、M3 の通し穴径 `m3Clearance` とホーン固定ねじの座ぐり径 `hornCounterbore` を変更できる。リポジトリのルートで `python3 -B scripts/solidcraft/build_lower_body.py` を実行すると、`solidcraft-cli` が Python 側の寸法から `cad/direct-knee.sc` を作り直す。SolidCraft で直接編集した内容は再生成前に別名で保存する。
 
-SolidCraft 版の膝は、ホーン外周のねじに駆動側はM3×4、従動側はM3×5を使う。OpenSCAD 版より座ぐりが1 mm深いため、ねじも1 mm短い。座面から取付面までの厚さは2.2 mm。ねじ頭の高さが1.7 mm以下なら、固定部の表面から0.3 mm以上奥に収まる。
+SolidCraft 版の膝は、ホーン外周のねじに駆動側はM3×4、従動側はM3×5を使う。固定部は厚さ2.4 mmで、ねじ頭の座ぐりは設けない。頭の高さが1.7 mmなら、左右のねじ頭を含む幅は47 mmになる。設計上の隙間を差し引いたねじの入り量は駆動側1.4 mm、従動側1.25 mm。実物で十分にねじが掛かるか確認する。
 
 ### 可動範囲
 
