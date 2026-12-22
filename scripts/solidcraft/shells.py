@@ -145,27 +145,28 @@ def shin_rim(name, x, z):
     command = commands_for(name)
     sketch = name + '_rim'
     command('sketch.create', name=sketch, plane='XZ', offset=-35)
-    half = [(0, -16), (9, -14), (15, -10.5), (18, -8), (19.4, -5)]
+    half = [(0, -16), (9, -14), (15, -9), (18, -4), (19.4, 0)]
     points = [[x - u, -z - h] for u, h in reversed(half[1:])] + [[x + u, -z - h] for u, h in half]
     command('sketch.spline.fit_point', points=points)
-    cap = [points[-1], [x + 19.4, -z - 20], [x - 19.4, -z - 20], points[0]]
+    cap = [points[-1], [x + 19.4, -z - 8], [x + 20.9, -z - 23],
+           [x - 20.9, -z - 23], [x - 19.4, -z - 8], points[0]]
     for a, b in zip(cap, cap[1:]):
         command('sketch.line', points=[a, b])
     command('sketch.finish')
     solid('extrude', name, None, 'cut', sketch=sketch, distance=70)
     cylinder(name, [x - 14, 0, z], [1, 0, 0], 38, 28, op='cut')
     cylinder(name, [x - 19.4, 0, z], [1, 0, 0], 36.4, 38.8, op='cut')
-    box(name, [x, 15, z], [38.6, 34, 57], op='cut')
+    box(name, [x, 15, z], [38.6, 34, 45], op='cut')
 
     sketch = name + '_crown'
     command('sketch.create', name=sketch, plane='YZ', offset=x - 30)
-    command('sketch.arc.three_point', start=[-13, z], through=[0, z + 13], end=[13, z])
-    front = [[y, z + h] for y, h in [(-32, -19), (-23, -14), (-17, -10), (-14, -6), (-13, 0)]]
+    command('sketch.arc.three_point', start=[-16, z + 4], through=[-1, z + 19], end=[14, z + 4])
+    front = [[y, z + h] for y, h in [(-32, -19), (-23, -14), (-18, -8), (-16.5, -3), (-16, 4)]]
     command('sketch.spline.fit_point', points=front)
-    back = [[y, z + h] for y, h in [(13, 0), (12, -6), (9, -14), (9, -22),
-                                      (12, -28), (18, -30), (32, -31)]]
+    back = [[y, z + h] for y, h in [(14, 4), (14, -5), (14, -13), (15, -19),
+                                      (19, -22), (25, -23), (32, -24)]]
     command('sketch.spline.fit_point', points=back)
-    points = [back[-1], [32, z + 20], [-32, z + 20], front[0]]
+    points = [back[-1], [32, z + 24], [-32, z + 24], front[0]]
     for a, b in zip(points, points[1:]):
         command('sketch.line', points=[a, b])
     command('sketch.finish')
@@ -202,7 +203,7 @@ def horn_mounts(name, x, z, *, capped):
         if capped:
             cylinder(name, [x + s * 19.4, 0, z], axis, 22, 4.2, op='join')
         else:
-            box(name, [x + s * (19.4 + WALL + 5), 0, z - 4], [10, 60, 42], op='cut')
+            box(name, [x + s * (19.4 + WALL + 5), 0, z], [10, 60, 50], op='cut')
         cylinder(name, [x + s * 19, 0, z], axis, 6.6, 6, op='cut')
         for y in (-offset, offset):
             for dz in (-offset, offset):
@@ -284,7 +285,7 @@ def legs():
         knee_seat(thigh, x, knee, sign)
         hip_fairing(side.lower() + '_pitch_bracket', hip)
         foot = sign * 50 * scale
-        skin(side + 'Shin', [(knee + 15, x, 0, 23.8, 24.5),
+        skin(side + 'Shin', [(knee + 21, x, 0, 23.8, 24.5),
                              (knee, x, 0, 24, 24.5),
                              (knee - 19, x + sign * 0.45, 1.4, 21.5, 22.3),
                              (knee - 38, x + sign * 1.4, 1.9, 20.5, 21.6),
