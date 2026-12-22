@@ -6,7 +6,7 @@ SKIN = '#ffeadf'
 WALL = 2.4
 
 
-def skin(name, rows, waist_side=None):
+def skin(name, rows, waist_side=None, side_walls=()):
     command = commands_for(name)
     sections = []
     for i, (z, x, y, rx, ry) in enumerate(rows):
@@ -23,7 +23,7 @@ def skin(name, rows, waist_side=None):
                 command('sketch.spline.fit_point', points=points)
             else:
                 command('sketch.ellipse', center=[x, y], major=[x, y + ry - inset],
-                        minor_radius=rx - inset, axes=False)
+                        minor_radius=rx - (side_walls[i] if inset and i < len(side_walls) else inset), axes=False)
         if waist_side:
             for sign in (-1, 1):
                 command('sketch.line', points=[[sign * rx, waist_side * 0.2],
@@ -147,11 +147,11 @@ def shin_rim(name, x, z):
 
     sketch = name + '_crown'
     command('sketch.create', name=sketch, plane='YZ', offset=x - 30)
-    command('sketch.arc.three_point', start=[-13, z], through=[0, z + 13], end=[13, z])
+    command('sketch.arc.three_point', start=[-15, z], through=[0, z + 13], end=[13, z])
     back = [[y, z + h] for y, h in [(13, 0), (12, -6), (9, -14), (9, -22),
                                       (12, -28), (18, -30), (32, -31)]]
     command('sketch.spline.fit_point', points=back)
-    points = [back[-1], [32, z + 20], [-32, z + 20], [-32, z], [-13, z]]
+    points = [back[-1], [32, z + 20], [-32, z + 20], [-32, z], [-15, z]]
     for a, b in zip(points, points[1:]):
         command('sketch.line', points=[a, b])
     command('sketch.finish')
@@ -185,7 +185,10 @@ def horn_mounts(name, x, z, *, capped):
         if capped:
             hip_cap(name + ('CapPositive' if s > 0 else 'CapNegative'), x, z, s)
         axis = [s, 0, 0]
-        cylinder(name, [x + s * 19.4, 0, z], axis, 22, 4.2 if capped else WALL, op='join')
+        if capped:
+            cylinder(name, [x + s * 19.4, 0, z], axis, 22, 4.2, op='join')
+        else:
+            box(name, [x + s * (19.4 + WALL + 5), 0, z - 4], [10, 60, 42], op='cut')
         cylinder(name, [x + s * 19, 0, z], axis, 6.6, 6, op='cut')
         for y in (-offset, offset):
             for dz in (-offset, offset):
@@ -230,15 +233,15 @@ def legs():
             cylinder(thigh, [x + s * 16.5, 0, knee], [s, 0, 0], 38, 2, op='join')
             cylinder(thigh, [x + s * 16, 0, knee], [s, 0, 0], 22, 3, op='cut')
         foot = sign * 50 * scale
-        skin(side + 'Shin', [(knee + 15, x, 0, 21.5, 24),
-                             (knee, x, 0, 21.6, 24),
+        skin(side + 'Shin', [(knee + 15, x, 0, 23.8, 24.5),
+                             (knee, x, 0, 24, 24.5),
                              (knee - 19, x + sign * 0.5, 2, 21.2, 22.1),
                              (knee - 38, x + sign * 1.6, 1.8, 20.4, 21),
                              (knee - 72, sign * 46 * scale, 2, 17.5, 19),
                              (sole + 28, sign * 49 * scale, 1, 14.5, 15.5),
                              (sole + 10, foot, -3, 13.5, 18),
                              (sole + 4, foot, -5, 12, 17),
-                             (sole, foot, -5, 8, 12)])
+                             (sole, foot, -5, 8, 12)], side_walls=(4.6, 4.8))
         shin_rim(side + 'Shin', x, knee)
         horn_mounts(side + 'Shin', x, knee, capped=False)
         command = commands_for(side + 'Shin')
