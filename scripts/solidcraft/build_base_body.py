@@ -23,7 +23,7 @@ TORSO = [
 
 # row, inner and outer X, front and back Y
 LEG = [
-    (445, 1.5, 69.5, -33, 37.5), (454, 1.5, 86 * .81, -32.8, 37),
+    (445, 1.5, 69.5, -36.5, 41), (454, 1.5, 86 * .81, -35.2, 38),
     (470, 3.8, 70.4, -33.6, 36.4),
     (490, 5.3, 70.3, -33.5, 35.1), (510, 8, 69.4, -32.3, 33.3),
     (535, 13, 67.4, -29.7, 30.4), (555, 15.8, 65.1, -26.9, 27.5),
@@ -31,15 +31,19 @@ LEG = [
     (586, 20.4, 63.2, -22.4, 24.6), (595, 21.9, 64, -21.3, 25),
     (615, 24.7, 65.3, -19.5, 25), (635, 27.1, 65.6, -17.9, 24.2),
     (655, 29, 65, -16.5, 22.8), (680, 31.4, 64.7, -15.1, 20.4),
-    (705, 33.8, 64.3, -14, 17.4),
+    (705, 33.8, 64.3, -14, 17.4), (710, 34.3, 64.3, -15, 17),
+    (720, 35.2, 64.1, -17, 15.8), (728, 36, 64, -21.6, 12.8),
+    (731, 36.6, 63.6, -22.5, 10.8), (734, 38.3, 62, -22.3, 8.1),
+    (736, 40.7, 59.7, -20.9, 4.3), (737, 42.8, 57.5, -19, 1.2),
+    (738, 46, 54, -14, -3),
 ]
 
 
 # Front and rear crests move away from the midline into the two thigh roots.
 HIP_CRESTS = {
-    430: (28, -36.8, 47),
-    445: (33, -34, 41.5),
-    454: (35.58, -32.8, 37),
+    430: (28, -38.2, 47),
+    445: (33, -36.3, 43.2),
+    454: (35.58, -35, 38.3),
     464: (36.5, -33.4, 36.7),
 }
 
@@ -97,15 +101,29 @@ def loft(name, rows, profiles, *, guided=False):
     yield command('browser.visibility', visible=False, items=sketches)
 
 
+def hip_seam():
+    sections = []
+    # The two views disagree at the outer thigh. Blend their seam heights
+    # across the depth rather than extruding the front outline straight back.
+    for depth, middle, flank, outer in [(-48, 456, 454, 453), (-32, 458, 456, 455),
+                                        (0, 461, 459, 457), (30, 461, 459, 458),
+                                        (48, 460, 459, 458)]:
+        sketch = f'HipSeamY{depth}'
+        yield command('sketch.create', name=sketch, plane='XZ', offset=depth * SCALE)
+        half = [(0, 448), (4, 449.5), (8, 454), (24.5, 459),
+                (43, middle), (63.5, flank), (86, outer), (95, outer)]
+        seam = [(-x, h) for x, h in half[:0:-1]] + half
+        points = [[x * .81 * SCALE, (h - 443) * SCALE] for x, h in seam]
+        yield command('sketch.spline.fit_point', points=points)
+        yield command('sketch.line', points=[points[-1], [points[-1][0], 300],
+                                            [points[0][0], 300], points[0]])
+        yield command('sketch.finish')
+        sections.append({'sketch': sketch})
+    yield command('solid.loft', body_name='HipSeam', operation='new', sections=sections)
+    yield command('browser.visibility', visible=False, items=[s['sketch'] for s in sections])
+
+
 def build():
-    # First feature: split_body references the sketch by numeric feature ID.
-    yield command('sketch.create', name='HipSeam', plane='XZ')
-    half = [(0, 448), (4, 449.5), (8, 454), (24.5, 459.625),
-            (43, 461.5), (63.5, 459.625), (86, 454), (95, 451)]
-    seam = [(-x, h) for x, h in half[:0:-1]] + half
-    yield command('sketch.spline.fit_point', points=[
-        [x * .81 * SCALE, (h - 443) * SCALE] for x, h in seam])
-    yield command('sketch.finish')
 
     # At the hips the depth extrema move off center. Midline rails would
     # pull the whole section inward as it separates into the thigh roots.
@@ -124,12 +142,11 @@ def build():
         445: ('UpperTrim', .60, .58), 454: ('Root', .60, .58),
         510: ('Mid', .57, .54), 577: ('Knee', .52, .60),
         615: ('Calf', .43, .59), 705: ('Ankle', .55, .55),
+        720: ('Instep', .57, .56), 731: ('Toe', .6, .56), 738: ('Sole', .58, .56),
     }, guided=True)
-    for name in ['Torso', 'Leg']:
-        yield command('solid.split_body', body=name, sketch=1, curves=['s1'])
-    yield command('solid.remove', bodies=['Torso (1)', 'Leg'])
-    yield command('body.rename', body='Leg (1)', name='Leg')
-    yield command('browser.visibility', visible=False, items=['HipSeam'])
+    yield from hip_seam()
+    yield command('solid.combine', target='Torso', tools=['HipSeam'], operation='cut', keep_tools=True)
+    yield command('solid.combine', target='Leg', tools=['HipSeam'], operation='intersect')
     yield command('solid.split_body', body='Leg', plane={
         'origin': [0, 0, (443 - 577) * SCALE], 'normal': [0, 0, 1]})
     yield command('body.rename', body='Leg', name='Thigh')
