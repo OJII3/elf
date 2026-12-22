@@ -158,11 +158,16 @@ def shin_rim(name, x, z):
     solid('extrude', name, None, 'cut', sketch=sketch, distance=60)
 
 
-def horn_cap(name, x, z, sign):
+def horn_cap(name, x, z, sign, recessed_heads):
     # The lip lands outside the four screw heads. The pilot fits the central bore.
     command = commands_for(name)
     axis = [sign, 0, 0]
     face = x + sign * 23.6
+    if recessed_heads:
+        cylinder(name, [face, 0, z], axis, 22, 0.8, SKIN)
+        command('solid.fillet', body=name, radius=0.6, edges=[[face + sign * 0.8, 11, z]])
+        cylinder(name, [face - 2 * sign, 0, z], axis, 6.4, 2.4, op='join')
+        return
     cylinder(name, [face, 0, z], axis, 24, 2.5, SKIN)
     command('solid.fillet', body=name, radius=1.4, edges=[[face + sign * 2.5, 12, z]])
     cylinder(name, [face - sign, 0, z], axis, 20.8, 2, op='cut')
@@ -179,17 +184,18 @@ def hip_fork(name, x, z, depth, span, ear_half_width):
             [4.2, 2 * ear_half_width, z - root_z], op='join')
 
 
-def horn_mounts(name, x, z, radius):
+def horn_mounts(name, x, z, *, recessed_heads=False):
     offset = 7 / sqrt(2)
+    seat = 21.6 if recessed_heads else 22.6
     for s in (-1, 1):
-        horn_cap(name + ('CapPositive' if s > 0 else 'CapNegative'), x, z, s)
+        horn_cap(name + ('CapPositive' if s > 0 else 'CapNegative'), x, z, s, recessed_heads)
         axis = [s, 0, 0]
-        cylinder(name, [x + s * 19.4, 0, z], axis, 2 * radius, 4.2, op='join')
+        cylinder(name, [x + s * 19.4, 0, z], axis, 22, 4.2, op='join')
         cylinder(name, [x + s * 19, 0, z], axis, 6.6, 6, op='cut')
         for y in (-offset, offset):
             for dz in (-offset, offset):
                 cylinder(name, [x + s * 19, y, z + dz], axis, 3.4, 6, op='cut')
-                cylinder(name, [x + s * 22.6, y, z + dz], axis, 6.2, 2, op='cut')
+                cylinder(name, [x + s * seat, y, z + dz], axis, 6.2, 24.6 - seat, op='cut')
 
 
 def knee_seat(name, x, z, sign):
@@ -219,7 +225,7 @@ def legs():
         box(thigh, [x, 9, knee], [60, 48, 23], op='cut')
         cylinder(thigh, [x - 30, 0, knee], [1, 0, 0], 30.6, 60, op='cut')
         hip_fork(thigh, hip, 0, 44, 59, 7.5)
-        horn_mounts(thigh, hip, 0, 11)
+        horn_mounts(thigh, hip, 0)
         knee_seat(thigh, x, knee, sign)
         hip_fairing(side.lower() + '_pitch_bracket', hip)
         joint_shield(thigh, x, knee, 33, 19.2, 16.8, -1.46, 0.45)
@@ -238,7 +244,7 @@ def legs():
                              (sole + 4, foot, -5, 12, 17),
                              (sole, foot, -5, 8, 12)])
         shin_rim(side + 'Shin', x, knee)
-        horn_mounts(side + 'Shin', x, knee, 11)
+        horn_mounts(side + 'Shin', x, knee, recessed_heads=True)
         command = commands_for(side + 'Shin')
         command('sketch.create', name=side + 'Sole', plane='XY', offset=sole)
         command('sketch.ellipse', center=[foot, -5], major=[foot, 6.5], minor_radius=7.5)
