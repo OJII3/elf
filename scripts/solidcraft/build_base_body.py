@@ -17,20 +17,38 @@ TORSO = [
     (341, 54.5, -37.7, 37), (355, 53.2, -33.9, 34.2),
     (364, 54.7, -32.6, 34.1), (377, 56.7, -32.2, 35.9),
     (392, 65.9, -34, 40.4), (410, 76.9, -37.1, 45.9),
-    (430, 84.3, -38.3, 47), (445, 86.2, -36.8, 43.5),
-    (454, 86, -35, 39.3),
+    (430, 84.3, -36, 40), (445, 86.2, -27, 26),
+    (454, 86, -10, 10),
 ]
 
 # row, inner and outer X, front and back Y
 LEG = [
-    (454, 3.4, 69.7, -32.8, 37), (470, 3.8, 70.4, -33.6, 36.4),
+    (454, 1.5, 86 * .81, -32.8, 37), (470, 3.8, 70.4, -33.6, 36.4),
     (490, 5.3, 70.3, -33.5, 35.1), (510, 8, 69.4, -32.3, 33.3),
     (535, 13, 67.4, -29.7, 30.4), (555, 15.8, 65.1, -26.9, 27.5),
-    (577, 19, 62, -23.2, 24), (595, 21.9, 64, -21.3, 25),
+    (568, 17.6, 63.1, -25, 25.1), (577, 19, 62.7, -23.7, 24.5),
+    (586, 20.4, 63.2, -22.4, 24.6), (595, 21.9, 64, -21.3, 25),
     (615, 24.7, 65.3, -19.5, 25), (635, 27.1, 65.6, -17.9, 24.2),
     (655, 29, 65, -16.5, 22.8), (680, 31.4, 64.7, -15.1, 20.4),
     (705, 33.8, 64.3, -14, 17.4),
 ]
+
+
+# Front and rear crests move away from the midline into the two thigh roots.
+HIP_CRESTS = {
+    430: (24, -38.3, 47),
+    445: (33, -34.5, 40),
+    454: ((LEG[0][1] + LEG[0][2]) / 2, *LEG[0][3:]),
+}
+
+
+def quadrant(center, lateral, k, crest):
+    x, y = center
+    u, v = lateral
+    if crest:
+        x, y = crest
+        yield [center, (x * .12, center[1]), (x * (1 - k), y), crest]
+    yield [(x, y), (x + (u - x) * k, y), (u, v + (y - v) * k), lateral]
 
 
 def loft(name, rows, profiles):
@@ -39,6 +57,10 @@ def loft(name, rows, profiles):
     for row, left, right, front, back in rows:
         z = (443 - row) * SCALE
         x, y = (left + right) / 2, (front + back) / 2
+        hip = HIP_CRESTS.get(row) if name == 'Torso' else None
+        if hip:
+            width, low, high = hip
+            y = (low + high) / 2
         outline = [(x, front), (right, y), (x, back), (left, y)]
         for path, (u, v) in zip(paths, outline):
             path.append([u * SCALE, v * SCALE, z])
@@ -47,14 +69,12 @@ def loft(name, rows, profiles):
         label, anterior, posterior = profiles[row]
         sketch = name + label
         yield command('sketch.create', name=sketch, plane='XY', offset=z)
-        # Cubic Bezier quadrants share axis-aligned tangents at the four rails.
-        for i, (u, v) in enumerate(outline):
-            a, b = outline[(i + 1) % 4]
-            k = anterior if i in (0, 3) else posterior
-            du, dv = (a - u) * k, (b - v) * k
-            handles = [(u, v + dv), (a - du, b)] if i % 2 else [(u + du, v), (a, b - dv)]
-            yield command('sketch.spline.control_point', points=[
-                [px * SCALE, py * SCALE] for px, py in [(u, v), *handles, (a, b)]])
+        for side, lateral in [(1, outline[1]), (-1, outline[3])]:
+            for center, k, rear in [(outline[0], anterior, False), (outline[2], posterior, True)]:
+                crest = (side * width, high if rear else low) if hip else None
+                for curve in quadrant(center, lateral, k, crest):
+                    yield command('sketch.spline.control_point', points=[
+                        [px * SCALE, py * SCALE] for px, py in curve])
         yield command('sketch.finish')
         sections.append({'sketch': sketch})
 
@@ -75,15 +95,17 @@ def build():
     yield from loft('Torso', torso, {
         234: ('Neck', .55, .55), 268: ('Shoulders', .58, .65),
         299: ('Chest', .61, .59), 355: ('Waist', .55, .56),
-        410: ('Pelvis', .55, .65), 454: ('Hip', .62, .73),
+        410: ('Pelvis', .55, .65), 430: ('Hip', .55, .58),
+        445: ('Seat', .58, .58), 454: ('Roots', .60, .58),
     })
-    knee = ('Knee', .52, .60)
-    yield from loft('Thigh', [row for row in LEG if row[0] <= 577], {
-        454: ('Root', .66, .62), 510: ('Mid', .57, .54), 577: knee,
+    yield from loft('Leg', LEG, {
+        454: ('Root', .60, .58), 510: ('Mid', .57, .54), 577: ('Knee', .52, .60),
+        615: ('Calf', .43, .59), 705: ('Ankle', .55, .55),
     })
-    yield from loft('Shin', [row for row in LEG if row[0] >= 577], {
-        577: knee, 615: ('Calf', .43, .59), 705: ('Ankle', .55, .55),
-    })
+    yield command('solid.split_body', body='Leg', plane={
+        'origin': [0, 0, (443 - 577) * SCALE], 'normal': [0, 0, 1]})
+    yield command('body.rename', body='Leg', name='Thigh')
+    yield command('body.rename', body='Leg (1)', name='Shin')
     legs = ['Thigh', 'Shin']
     yield command('solid.mirror', bodies=legs, plane='YZ')
     yield command('appearance.assign', bodies=['Torso', *legs, 'Thigh (2)', 'Shin (2)'], color='#ffeadf')
