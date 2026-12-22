@@ -169,8 +169,8 @@ def hip_cap(name, x, z, sign):
     cylinder(name, [face - 2 * sign, 0, z], axis, 6.4, 3.5, op='join')
 
 
-def hip_fork(name, x, z, depth, span, ear_half_width):
-    box(name, [x, 0, z - depth], [span, 12, 6], op='join')
+def hip_fork(name, x, z, depth, brace_x, ear_half_width):
+    box(name, [brace_x, 0, z - depth], [57, 12, 6], op='join')
     for s in (-1, 1):
         axis = [s, 0, 0]
         root_z = z - depth + ear_half_width
@@ -210,11 +210,11 @@ def thigh_shell(name, hip, x, knee, sign):
     # Round the thigh, then flatten the sides around the rectangular servo.
     rows = [(-3, hip, 29.5, thigh_front(-3 - knee), 30, 0),
             (-22, hip, 31.3, thigh_front(-22 - knee), 33, 0),
-            (-40, hip + sign, 31, thigh_front(-40 - knee), 32.5, 0),
-            (-76, hip + 2.5 * sign, 25.5, thigh_front(-76 - knee), 25, 0.2),
-            (knee + 36, x, 21.8, thigh_front(36), 18.5, 0.78),
-            (knee + 24, x, 21, thigh_front(24), 16.5, 0.9),
-            (knee + 15, x, 18.9, thigh_front(15), 15.3, 0.95),
+            (-40, hip + sign, 30.6, thigh_front(-40 - knee), 32, 0.08),
+            (-76, hip + 3.1 * sign, 25.4, thigh_front(-76 - knee), 24, 0.42),
+            (knee + 36, x - 0.45 * sign, 22.5, thigh_front(36), 19.9, 0.67),
+            (knee + 24, x, 20.3, thigh_front(24), 17.1, 0.85),
+            (knee + 15, x, 19.1, thigh_front(15), 15.7, 0.94),
             (knee + 6, x, 18.5, thigh_front(6), 14.8, 0.97),
             (knee, x, 18.4, thigh_front(0), 14.4, 0.97),
             (knee - 6, x, 18, -19.8, 14, 0.96),
@@ -226,7 +226,7 @@ def thigh_shell(name, hip, x, knee, sign):
         sketch = f'{name}_section_{i}'
         command('sketch.create', name=sketch, plane='XY', offset=z)
         cy, ry = (front + back) / 2, (back - front) / 2
-        front_shape = min(shape, 0.5 + 0.4 * max(0, knee - z) / 30)
+        front_shape = min(shape, max(0, 0.5 - 0.005 * (z - knee)))
         for inset in (0, WALL if z > knee + 24 else 3.8):
             for side in (-1, 1):
                 points = []
@@ -248,7 +248,7 @@ def knee_seat(name, x, z, sign):
     for s in (-1, 1):
         direction = s * sign
         axis = [direction, 0, 0]
-        box(name, [x + direction * 18.6, 0, z + 31], [4.8, 26, 18], op='join')
+        box(name, [x + direction * 17.8, 0, z + 31], [3.2, 26, 18], op='join')
         height = z + (29 if s > 0 else 32.75)
         for y in (-10.25, 10.25):
             cylinder(name, [x + direction * 15, y, height], axis, 2.4, 14, op='cut')
@@ -265,7 +265,7 @@ def legs():
         thigh = side + 'Thigh'
         thigh_shell(thigh, hip, x, knee, sign)
         thigh_rim(thigh, hip)
-        hip_fork(thigh, hip, 0, 44, 59, 7.5)
+        hip_fork(thigh, hip, 0, 44, hip + 1.25 * sign, 7.5)
         horn_mounts(thigh, hip, 0, capped=True)
         knee_seat(thigh, x, knee, sign)
         hip_fairing(side.lower() + '_pitch_bracket', hip)
