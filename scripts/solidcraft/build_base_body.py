@@ -17,8 +17,8 @@ TORSO = [
     (341, 54.5, -37.7, 37), (355, 53.2, -33.9, 34.2),
     (364, 54.7, -32.6, 34.1), (377, 56.7, -32.2, 35.9),
     (392, 65.9, -34, 40.4), (410, 76.9, -37.1, 45.9),
-    (430, 84.3, -34, 37), (445, 86.2, -15, 16),
-    (454, 86, -11, 12), (464, 86.6, -9, 10),
+    (430, 84.3, -36.5, 36), (445, 86.2, -22, 20),
+    (454, 86, -11, 12), (464, 86.6, -6, 6),
 ]
 
 # row, inner and outer X, front and back Y
@@ -37,8 +37,8 @@ LEG = [
 
 # Front and rear crests move away from the midline into the two thigh roots.
 HIP_CRESTS = {
-    430: (24, -38.3, 47),
-    445: (34, -35, 40),
+    430: (28, -36.8, 47),
+    445: (33, -34, 41.5),
     454: (35.58, -32.8, 37),
     464: (36.5, -33.4, 36.7),
 }
@@ -49,13 +49,13 @@ def quadrant(center, lateral, k, crest):
     u, v = lateral
     if crest:
         x, y = crest
-        yield [center, (x * .12, center[1]), (x * (1 - k), y), crest]
+        yield [center, (x * .19, center[1]), (x * (1 - k), y), crest]
     yield [(x, y), (x + (u - x) * k, y), (u, v + (y - v) * k), lateral]
 
 
-def loft(name, rows, profiles):
+def loft(name, rows, profiles, *, guided=False):
     sections = []
-    paths = [[], [], [], []]
+    paths = [[], [], [], []] if guided else []
     for row, left, right, front, back in rows:
         z = (443 - row) * SCALE
         x, y = (left + right) / 2, (front + back) / 2
@@ -80,16 +80,21 @@ def loft(name, rows, profiles):
         yield command('sketch.finish')
         sections.append({'sketch': sketch})
 
-    guides = name + 'Contours'
-    yield command('sketch.create3d', name=guides)
-    for path in paths:
-        yield command('sketch.spline3d', points=path)
-    yield command('sketch.finish')
-    rails = [{'sketch': guides, 'curves': [f'w{i}']} for i in range(1, 5)]
+    sketches = [section['sketch'] for section in sections]
+    loft_options = {}
+    if guided:
+        rails = []
+        guides = name + 'Contours'
+        sketches.append(guides)
+        yield command('sketch.create3d', name=guides)
+        for i, path in enumerate(paths, 1):
+            yield command('sketch.spline3d', points=path)
+            rails.append({'sketch': guides, 'curves': [f'w{i}']})
+        yield command('sketch.finish')
+        loft_options['rails'] = rails
     yield command('solid.loft', name=name + 'Shape', body_name=name,
-                  operation='new', sections=sections, rails=rails)
-    yield command('browser.visibility', visible=False,
-                  items=[guides, *(section['sketch'] for section in sections)])
+                  operation='new', sections=sections, **loft_options)
+    yield command('browser.visibility', visible=False, items=sketches)
 
 
 def build():
@@ -101,10 +106,17 @@ def build():
     yield command('sketch.spline.fit_point', points=[
         [x * .81 * SCALE, (h - 443) * SCALE] for x, h in seam])
     yield command('sketch.finish')
+
+    # At the hips the depth extrema move off center. Midline rails would
+    # pull the whole section inward as it separates into the thigh roots.
     torso = [(h, -w * .81, w * .81, f, b) for h, w, f, b in TORSO]
     yield from loft('Torso', torso, {
-        234: ('Neck', .55, .55), 268: ('Shoulders', .58, .65),
-        299: ('Chest', .61, .59), 355: ('Waist', .55, .56),
+        234: ('Neck', .55, .55), 244: ('Collar', .55, .55),
+        251: ('NeckBase', .56, .57), 260: ('Clavicle', .57, .61),
+        268: ('Shoulders', .58, .65), 280: ('UpperChest', .6, .62),
+        299: ('Chest', .61, .59), 320: ('Ribs', .58, .57),
+        341: ('LowerRibs', .56, .56), 355: ('Waist', .55, .56), 364: ('LowerWaist', .55, .57),
+        377: ('Abdomen', .55, .58), 392: ('Ilium', .55, .62),
         410: ('Pelvis', .55, .65), 430: ('Hip', .55, .58),
         445: ('Seat', .58, .58), 454: ('Roots', .60, .58), 464: ('LowerTrim', .60, .58),
     })
@@ -112,7 +124,7 @@ def build():
         445: ('UpperTrim', .60, .58), 454: ('Root', .60, .58),
         510: ('Mid', .57, .54), 577: ('Knee', .52, .60),
         615: ('Calf', .43, .59), 705: ('Ankle', .55, .55),
-    })
+    }, guided=True)
     for name in ['Torso', 'Leg']:
         yield command('solid.split_body', body=name, sketch=1, curves=['s1'])
     yield command('solid.remove', bodies=['Torso (1)', 'Leg'])
