@@ -1,4 +1,4 @@
-"""Neutral-pose hip Pitch assemblies and knee servos for direct-knee.scad."""
+"""Neutral-pose hip Pitch assemblies and knee servos for direct-knee.sc."""
 
 from math import sqrt
 
