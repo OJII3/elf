@@ -2,14 +2,18 @@
 
 全高650 mmに換算し、左右の股関節と膝にSTS3215を計8個配置する。股関節は胴体からYaw、Roll、Pitchの順に並べ、膝ではサーボの出力軸とすねの回転軸を一致させる。
 
-現行モデルは `scripts/solidcraft/` から生成する。腰は骨盤の角を避けるスプライン断面、太ももとすねは三面図の輪郭を基に断面をつないだ中空の外装にした。
+## SolidCraft での編集
 
-## 生成
+どちらもそのまま開いて編集できる。全体を生成する工程はない。素体と機構は独立しており、一方の変更は他方に自動反映されない。
 
-三面図に合わせた全身の素体 `cad/base-body.sc` は `python3 -B scripts/solidcraft/build_base_body.py` で生成する。頭は耳を含み、左右の腕は肘で上腕と前腕＋手に分かれる。素体は外形確認用の中実モデルで、下記の下半身機構とは別に扱う。
+- [全身素体](cad/base-body.sc)：三面図に合わせた外形検討用の中実モデル。部位ごとの履歴フォルダから断面を編集する。肘の `ElbowSection` は上腕と前腕＋手の両方が参照する。左右の腕と脚はそれぞれ片側を編集するとミラー側にも反映される。
+- [下半身機構](cad/direct-knee.sc)：骨盤、左右の脚、前後の腰外装。左右の脚は別々の履歴を持つ。太ももとすねは中空で、取り付け部を含む。
 
-リポジトリのルートで次を実行すると、`solidcraft-cli` が Python 側の寸法から `cad/direct-knee.sc` を作り直す。SolidCraft で直接編集した内容は再生成前に別名で保存する。
+素体の脚は `LegShape` を膝で分割している。断面の幅や奥行きを変えるときは `LegContours` の対応するガイドも断面上を通るように動かし、膝の両側を確認する。
+
+CLI で差分を適用する場合は、編集コマンドだけを書いた JSON を既存の設計に適用する。以下は素体の例。別名保存した結果を開き直し、履歴と変更前後の外形を確認してから元の設計に反映する。
 
 ```sh
-python3 -B scripts/solidcraft/build_lower_body.py
+solidcraft-cli run patch.json --in cad/base-body.sc --save /tmp/elf-edited.sc
+solidcraft-cli eval --in /tmp/elf-edited.sc
 ```
