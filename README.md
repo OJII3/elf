@@ -1,12 +1,8 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
-
 # elf
 
-[三面図](assets/character-base-turnaround.svg)を全高650 mmに換算し、左右の股関節と膝にSTS3215を計8個配置する。股関節は胴体からYaw、Roll、Pitchの順に並べ、膝ではサーボの出力軸とすねの回転軸を一致させる。
+全高650 mmに換算し、左右の股関節と膝にSTS3215を計8個配置する。股関節は胴体からYaw、Roll、Pitchの順に並べ、膝ではサーボの出力軸とすねの回転軸を一致させる。
 
-![外装を付けた下半身の正面、斜め前、座位](assets/direct-knee-solidcraft.png)
-
-現行モデルは [cad/direct-knee.sc](cad/direct-knee.sc)。腰は骨盤の角を避けるスプライン断面、太ももとすねは三面図の輪郭を基に断面をつないだ中空の外装にした。
+現行モデルは `scripts/solidcraft/` から生成する。腰は骨盤の角を避けるスプライン断面、太ももとすねは三面図の輪郭を基に断面をつないだ中空の外装にした。
 
 ## 生成
 
