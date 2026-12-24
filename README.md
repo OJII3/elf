@@ -11,11 +11,3 @@
 ```sh
 python3 -B scripts/solidcraft/build_lower_body.py
 ```
-
-## 可動範囲
-
-```sh
-uv run scripts/solidcraft/check_motion.py
-```
-
-全外装を付けたまま、股関節と膝を曲げた姿勢の立体干渉を1°刻みで検査する。股関節の前曲げ91°、後ろ曲げ20°、外転32°、内外旋各30°、膝の屈曲95°までの検査点では接触なし。通電時の指令限界ではなく、ねじ類と配線は含まない。
